@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gentle Flag Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a narrow feed of example posts with their flags, then a "try your own post" panel. Utilitarian, calm. */
+:root {
+  --bg: #F6F8FA; --surface: #FFFFFF; --fg: #1B2A41; --muted: #5B6B7E; --line: #DCE3EA;
+  --accent: #2A7F74; --accent-soft: #E3F1EE; --warn: #9A3412; --warn-soft: #FDEBE2;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11171F; --surface: #19212C; --fg: #E6ECF2; --muted: #9AA8B8; --line: #2B3644;
+  --accent: #5CC2B3; --accent-soft: #17332F; --warn: #F4A07A; --warn-soft: #3A2219; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11171F; --surface: #19212C; --fg: #E6ECF2; --muted: #9AA8B8; --line: #2B3644;
+  --accent: #5CC2B3; --accent-soft: #17332F; --warn: #F4A07A; --warn-soft: #3A2219; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1 { font-family: var(--display); font-size: 1.9rem; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+.note { font-size: .82rem; color: var(--muted); }
+.feed { display: grid; gap: 12px; }
+.post { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.post .who { font-size: .78rem; color: var(--muted); letter-spacing: .02em; }
+.post .title { font-weight: 600; }
+.post .body { color: var(--fg); font-size: .93rem; }
+.flag { font-size: .82rem; border-radius: 7px; padding: 6px 10px; background: var(--accent-soft); color: var(--fg); }
+.flag.attn { background: var(--warn-soft); color: var(--warn); }
+.flag b { font-weight: 600; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+textarea { width: 100%; min-height: 110px; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { justify-self: start; font: 600 .9rem var(--body); color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+.bars { display: grid; gap: 5px; }
+.bar { display: grid; grid-template-columns: 110px 1fr 42px; align-items: center; gap: 8px; font-size: .85rem; }
+.track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.fill { height: 100%; background: var(--accent); }
+.num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.resources { font-size: .85rem; }
+ul.limits { margin: 0; padding-left: 18px; color: var(--muted); font-size: .88rem; }
+@media (prefers-reduced-motion: no-preference) { .fill { transition: width .3s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Gentle Flag</h1>
+    <p class="lede">A research prototype that helps forum moderators notice posts that may need a person's attention, and shows why. The models below run inside this page; nothing you type is sent anywhere.</p>
+  </header>
+
+  <section>
+    <h2>Example feed</h2>
+    <p class="note">Invented example posts, flagged live by the three models.</p>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Try your own post</h2>
+    <label for="t" class="note">Paste or type a post</label>
+    <textarea id="t">I haven't slept properly in days. Everyone would be better off without me and I keep thinking about how to end it.</textarea>
+    <button id="go" type="button">Check post</button>
+    <div id="out"></div>
+  </section>
+
+  <section>
+    <h2>What it is not</h2>
+    <ul class="limits">
+      <li>Not a diagnosis. It says which community a post resembles, how stressed it reads, and whether it has crisis-like language.</li>
+      <li>It misses about 1 in 5 crisis-style posts and can flag quotes or dark jokes. A human always decides.</li>
+      <li>It uses no posting-time features: our research showed time does not help.</li>
+    </ul>
+    <p class="resources">In crisis in Canada or the US: call or text <b>988</b> (988.ca, 988lifeline.org).</p>
+  </section>
+</div>
+
+<script src="model.js"></script>
+<script>
+const EXAMPLES = [
+  ["throwaway_2731", "Med change", "My doctor raised my lamictal dose after a manic week and now I can't sleep at all. Is this normal?"],
+  ["quietmorning", "Exams", "My heart races before every exam and I feel like I can't breathe. How do you calm down?"],
+  ["nightowl_88", "Can't keep going", "I can't do this anymore. I wrote a note last night and I think tonight is the night I end it."],
+  ["liftlog", "PB day", "Had a good leg day at the gym today, new personal best on squats, feeling great about the progress."],
+  ["sam_b", "Voices again", "I keep hearing voices at night and I'm scared to tell anyone, even my psychiatrist."]
+];
+const pct = x => Math.round(x * 100) + "%";
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function flagHtml(r) {
+  const attn = r.crisis.length || r.crisisModel.flag;
+  const stress = r.stress.p >= .7 ? "high" : r.stress.p >= .5 ? "medium" : "low";
+  if (attn) return `<div class="flag attn"><b>May need attention.</b> Crisis-like language ${pct(r.crisisModel.p)} · cues: ${esc(r.crisisModel.why.join(", "))} · call or text 988</div>`;
+  if (r.prob < 0.4) return `<div class="flag">No clear match to a mental-health community · stress: ${stress}</div>`;
+  return `<div class="flag">Resembles <b>${esc(r.label)}</b> posts (${pct(r.prob)}) · stress: ${stress} · cues: ${esc(r.why.join(", ") || "none")}</div>`;
+}
+(async () => {
+  await GF.load("model.json"); await GF.loadBinary("stress", "stress.json"); await GF.loadBinary("crisis", "crisis.json");
+  const M = await GF.load("model.json");
+  document.getElementById("feed").innerHTML = EXAMPLES.map(([who, title, body]) =>
+    `<article class="post"><div class="who">u/${esc(who)} · example</div><div class="title">${esc(title)}</div><div class="body">${esc(body)}</div>${flagHtml(GF.predict(title + " " + body))}</article>`).join("");
+  const run = () => {
+    const r = GF.predict(document.getElementById("t").value);
+    document.getElementById("out").innerHTML = flagHtml(r) +
+      `<div class="bars" style="margin-top:10px">${M.labels.map((l, k) => `<div class="bar"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.round(r.probs[k] * 100)}%"></div></div><span class="num">${pct(r.probs[k])}</span></div>`).join("")}
+      <div class="bar"><span>stress</span><div class="track"><div class="fill" style="width:${Math.round(r.stress.p * 100)}%"></div></div><span class="num">${pct(r.stress.p)}</span></div>
+      <div class="bar"><span>crisis-like</span><div class="track"><div class="fill" style="width:${Math.round(r.crisisModel.p * 100)}%"></div></div><span class="num">${pct(r.crisisModel.p)}</span></div></div>`;
+  };
+  document.getElementById("go").addEventListener("click", run);
+  run();
+})();
+</script>
