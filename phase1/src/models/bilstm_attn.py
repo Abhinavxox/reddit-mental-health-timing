@@ -21,7 +21,6 @@ TIME_ORDER = ["month", "day", "hour", "weekday", "is_working_hour", "is_weekend"
 TIME_SCALE = {"month": (1, 12), "day": (1, 31), "hour": (0, 23), "weekday": (0, 6), "is_working_hour": (0, 1), "is_weekend": (0, 1)}
 TOKEN = re.compile(r"[a-z']+")
 
-
 def get_device():
     if torch.cuda.is_available():
         return torch.device("cuda")
