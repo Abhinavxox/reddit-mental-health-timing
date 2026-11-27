@@ -108,5 +108,7 @@ See `phase2/results/pilot_results.md` (filled in by `phase2/pilot_timing.py`).
 ### Pilot summary (Nov 27, 2026)
 - H3 COVID: isolation language rose after lockdown in mental-health subreddits, but equally in control subreddits, so the change was society-wide, not a mental-health signal.
 - H2 payday: no effect on any measure.
-- H1 night: not testable with these data (no hour). Next: Pushshift.
+- H1 night: tested on a Hugging Face Reddit set with authors and exact times (151k posts, 2,408 authors with 5+ posts), using each person's own unusual hours: no effect.
+- Distress model (Dreaddit, human stress labels) gives the same answers for H1, H2, H3. MentalRoBERTa version ready for Colab: `phase2/notebooks/distress_colab.ipynb`.
+- Extension now adds a stress level and a crisis-language model (AUC 0.95, catches 80% at 93% precision on held-out authors).
 - Part B: first working version of the Gentle Flag extension in `phase2/extension/` (model runs in the browser, matches Python exactly).

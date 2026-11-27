@@ -165,3 +165,11 @@ The paper released no code, so every choice below is ours. Each is also a possib
 **D38. Bootstrap over authors, not posts.** Posts by the same person are not independent.
 
 **D39. The extension uses Method A exported to JSON (20,000 strongest words), runs locally, and has no time features.** Parity test against Python: max probability difference 0.0000.
+
+**D40. Pushshift API is closed (2023), so H1 uses the Hugging Face set solomonk/reddit_mental_health_posts** (author and exact UTC time; 5 subreddits, mostly 2021). Other HF sets checked had no time or author. Full Pushshift dumps (torrents, several GB per subreddit) are left for later.
+
+**D41. "Night" is defined per person: 6+ hours from that person's usual posting hour (leave-one-out circular mean).** UTC clock time cannot be used because time zones are unknown.
+
+**D42. Distress measure: TF-IDF + logistic regression trained on Dreaddit (human stress labels), test F1 0.754, AUC 0.81.** MentalRoBERTa version runs on Colab.
+
+**D43. Crisis model for the extension: r/SuicideWatch vs other subreddits, split by author, threshold set on validation to catch 80% of SuicideWatch posts.** Test AUC 0.953, precision 0.931 at recall 0.80. It is a community signal, not a risk rating.

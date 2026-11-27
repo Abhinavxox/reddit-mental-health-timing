@@ -1,0 +1,12 @@
+{
+ "train": 27998,
+ "val": 6018,
+ "test": 5988,
+ "threshold": 0.622,
+ "test_auc": 0.953,
+ "test_recall": 0.8,
+ "test_precision": 0.931,
+ "test_f1": 0.861,
+ "crisis_json_mb": 0.39,
+ "stress_json_mb": 0.39
+}

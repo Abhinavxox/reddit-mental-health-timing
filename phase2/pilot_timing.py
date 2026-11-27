@@ -20,9 +20,9 @@ OUT = ROOT / "phase2" / "results"
 MH = ["depression", "anxiety", "bipolarreddit", "bpd", "schizophrenia", "mentalhealth", "lonely"]
 CONTROL = ["fitness", "jokes", "meditation", "parenting", "relationships"]
 PERIODS = {"2018": "2018", "2019": "2019", "post": "2020"}  # 'pre' overlaps 2019, so it is used only when the 2019 file is missing
-COLS = ["subreddit", "author", "date", "n_words", "sent_neg", "isolation_total", "economic_stress_total",
+COLS = ["subreddit", "author", "date", "post", "n_words", "sent_neg", "isolation_total", "economic_stress_total",
         "suicidality_total", "liwc_home", "liwc_money", "liwc_sadness", "liwc_anxiety"]
-OUTCOMES = {"sent_neg": "negative sentiment", "isolation": "isolation words /100", "economic_stress": "economic stress words /100",
+OUTCOMES = {"stress": "stress probability (Dreaddit model)", "sent_neg": "negative sentiment", "isolation": "isolation words /100", "economic_stress": "economic stress words /100",
             "suicidality": "suicidality words /100", "liwc_home": "LIWC home", "liwc_money": "LIWC money", "liwc_sadness": "LIWC sadness"}
 B = 1000
 rng = np.random.default_rng(0)
@@ -52,6 +52,10 @@ def load():
     df = df[df.author.notna() & (df.author != "[deleted]") & (df.n_words >= 5)]
     for c, new in [("isolation_total", "isolation"), ("economic_stress_total", "economic_stress"), ("suicidality_total", "suicidality")]:
         df[new] = 100 * df[c] / df.n_words
+    import sys; sys.path.insert(0, str(ROOT / "phase2"))
+    from distress import stress_prob
+    df["stress"] = stress_prob(df.post)
+    df = df.drop(columns="post")
     df["year"] = df.date.dt.year
     df["after"] = (df.date.dt.month > 3) | ((df.date.dt.month == 3) & (df.date.dt.day >= 13))
     df["day"] = df.date.dt.day
