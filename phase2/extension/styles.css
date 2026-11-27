@@ -1,0 +1,3 @@
+.gf-badge { font: 12px/1.4 system-ui, sans-serif; color: #324A5F; background: #EEF2F6; border-radius: 6px; padding: 4px 8px; margin: 4px 0; }
+.gf-badge.gf-crisis { color: #7A2E1B; background: #FDE8E0; }
+.gf-badge a { color: inherit; text-decoration: underline; }

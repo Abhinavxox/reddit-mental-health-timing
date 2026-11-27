@@ -153,3 +153,15 @@ The paper released no code, so every choice below is ours. Each is also a possib
 - Zohaib Jawaid takes model explanations (top words per class, which classes get confused). Method B was run by Abhinav on Colab.
 - Phase II (interface, explanations, ethics) is shared by everyone.
 - Papers each member reviewed do not change.
+
+---
+
+## Nov 27, 2026: Phase II start
+
+**D36. Phase II tests whether time relates to how people feel (distress), not which community a post is from.** Phase I's label (subreddit) cannot show time effects; see `docs/planning/phase2_plan.md`.
+
+**D37. Pilot effects are computed inside each subreddit, then averaged.** The first run pooled subreddits and gave huge effects because the control group's make-up changed between years (jokes had no 2019 file, personalfinance failed to download). The same kind of collection artefact as in Phase I. Fixed by comparing each subreddit only with itself, and using the 'pre' file for 2019 when the 2019 file is missing.
+
+**D38. Bootstrap over authors, not posts.** Posts by the same person are not independent.
+
+**D39. The extension uses Method A exported to JSON (20,000 strongest words), runs locally, and has no time features.** Parity test against Python: max probability difference 0.0000.
