@@ -25,6 +25,7 @@
     b.className = "gf-badge" + (attention ? " gf-crisis" : "");
     b.innerHTML = attention
       ? `<b>May need attention</b> · crisis-like language (${Math.round(r.crisisModel.p * 100)}%)${r.crisis.length ? ", words: " + r.crisis.join(", ") : ""} · why: ${r.crisisModel.why.join(", ")} · <a href="https://988.ca" target="_blank" rel="noopener">988 resources</a>`
+      : r.prob < 0.4 ? `No clear match to a mental-health community · stress: ${stress}`
       : `Resembles <b>${r.label}</b> posts (${Math.round(r.prob * 100)}%) · stress: ${stress} · why: ${r.why.join(", ") || "no strong words"}`;
     b.title = "Gentle Flag research prototype. Shows which community a post resembles, not a diagnosis. A human decides.";
     el.prepend(b);

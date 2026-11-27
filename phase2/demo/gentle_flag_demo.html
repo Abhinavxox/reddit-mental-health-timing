@@ -88,6 +88,7 @@ function flagHtml(r) {
   const attn = r.crisis.length || r.crisisModel.flag;
   const stress = r.stress.p >= .7 ? "high" : r.stress.p >= .5 ? "medium" : "low";
   if (attn) return `<div class="flag attn"><b>May need attention.</b> Crisis-like language ${pct(r.crisisModel.p)} · cues: ${esc(r.crisisModel.why.join(", "))} · call or text 988</div>`;
+  if (r.prob < 0.4) return `<div class="flag">No clear match to a mental-health community · stress: ${stress}</div>`;
   return `<div class="flag">Resembles <b>${esc(r.label)}</b> posts (${pct(r.prob)}) · stress: ${stress} · cues: ${esc(r.why.join(", ") || "none")}</div>`;
 }
 (async () => {
