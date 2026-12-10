@@ -1,0 +1,95 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Phase II results</title>
+<style>
+@page { size: Letter; margin: 14mm 14mm; }
+body { font: 9.3pt/1.42 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1A1D21; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 2px; letter-spacing: -.01em; }
+.sub { color: #6A7280; margin: 0 0 10px; }
+h2 { font-size: 11pt; margin: 14px 0 6px; padding-top: 8px; border-top: 1px solid #E6E8EC; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
+.kpi { border: 1px solid #E6E8EC; border-radius: 8px; padding: 8px 10px; }
+.kpi b { display: block; font-size: 16pt; line-height: 1.1; }
+.kpi span { color: #6A7280; font-size: 8.2pt; }
+.kpi.warn b { color: #C2410C; } .kpi.acc b { color: #0F766E; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+img { width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 8.6pt; }
+th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #EEF0F3; vertical-align: top; }
+th { color: #6A7280; font-weight: 600; }
+.yes { color: #C2410C; font-weight: 600; } .no { color: #6A7280; }
+p { margin: 4px 0; }
+.say { background: #F6F7F9; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.small { font-size: 8pt; color: #6A7280; }
+.break { break-before: page; }
+</style></head><body>
+
+<h1>Does timing matter? Phase II results</h1>
+<p class="sub">COMP 8790 Group 2 · why timing failed in Phase I, what we fixed, what we found, and the tool</p>
+
+<div class="kpis">
+  <div class="kpi acc"><b>0.78</b><span>accuracy of our best model (MentalRoBERTa), later-period Reddit posts</span></div>
+  <div class="kpi"><b>-0.002</b><span>macro F1 change from adding posting time to the best model (none)</span></div>
+  <div class="kpi warn"><b>+6%</b><span>more negative language at night, once each person's local time is estimated</span></div>
+  <div class="kpi"><b>0.51</b><span>AUC of our Reddit model on Twitter (0.5 = guessing)</span></div>
+</div>
+
+<h2>1. Phase I: time features did not help any model</h2>
+<div class="two">
+  <img src="../figures/report/phase1_models.png">
+  <div>
+    <table>
+      <tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>Gain from time</th></tr>
+      <tr><td>A TF-IDF + LR</td><td>0.741</td><td>0.636</td><td>-0.015 (worse)</td></tr>
+      <tr><td>B MentalRoBERTa</td><td>0.782</td><td>0.679</td><td>-0.002 (none)</td></tr>
+      <tr><td>C BiLSTM (anchor paper)</td><td>0.733</td><td>0.608</td><td>+0.006 (tiny)</td></tr>
+    </table>
+    <p class="small">Later-period test (train Nov 2021 to Jun 2022, test Aug to Nov 2022). 5 replicates (B: 3), 95% bootstrap intervals. Paper's claimed gain: +0.015.</p>
+  </div>
+</div>
+
+<h2>2. What went wrong, and how Phase II fixed it</h2>
+<table>
+  <tr><th>Problem in Phase I</th><th>Evidence</th><th>Fix in Phase II</th></tr>
+  <tr><td>Predicted the <b>subreddit</b>, not how people feel</td><td>Time alone scored 0.15 macro F1 = guessing</td><td>Measure distress: stress model, negative language</td></tr>
+  <tr><td><b>UTC</b> clock mixed time zones (Jacky)</td><td>Class shares flat across UTC hours</td><td>Estimate each person's local time from their sleep gap</td></tr>
+  <tr><td><b>Month</b> was a data-collection shortcut</td><td>SHAP: a depression post labelled BPD because it was posted in November</td><td>Compare each community and person only with itself; control communities</td></tr>
+  <tr><td>No users, only posts</td><td>Kaggle file has no author column</td><td>Data with authors (Low et al., Hugging Face)</td></tr>
+</table>
+<p class="small">Models barely use time: under 3% of neural decisions; shuffling timestamps changes under 1% of predictions (Jacky's explainability notebook).</p>
+
+<h2 class="break">3. Timing done right: a small late-night effect</h2>
+<div class="two">
+  <div><img src="../figures/report/night_local_hour.png"><p class="small">Negative language by local hour, 608 people, 12,643 posts. Peak around 3 a.m.</p></div>
+  <div><img src="../figures/report/night_forest.png"><p class="small">Night (midnight to 5 a.m.) vs the same person's day (9 a.m. to 9 p.m.), 95% intervals. Only local time shows the effect.</p>
+</div>
+</div>
+<table>
+  <tr><th>Idea</th><th>Result</th></tr>
+  <tr><td>Late nights, local time</td><td class="yes">Yes, small: about 6% more negative (interval +1.4% to +10.2%)</td></tr>
+  <tr><td>Late nights, UTC or one time zone for all</td><td class="no">No effect: the time-zone mix hides it</td></tr>
+  <tr><td>End of month (payday)</td><td class="no">No effect on any measure</td></tr>
+  <tr><td>Weekends, Mondays</td><td class="no">No effect in mental-health communities</td></tr>
+  <tr><td>COVID lockdown</td><td class="no">Isolation words up about 50%, but equally in control communities; negative-emotion gap not robust (fails 4 of 7 checks)</td></tr>
+</table>
+
+<h2>4. Does it work on Twitter?</h2>
+<div class="two">
+  <img src="../figures/report/twitter.png">
+  <div>
+    <p><b>No.</b> Our Reddit models score about 0.5 AUC on 4,000 labelled tweets, the same as guessing. Tweets are about ten times shorter and use different words.</p>
+    <p>*The tweet-trained model reaches 0.87, but its top words are band names, "vegan", "migraine", "trump" and "riverdale": the labels belong to users, so it learned who tweets about what. A fair test needs tweets labelled one by one.</p>
+    <p class="small">Data: jingjietan/twitter-depression (Hugging Face), 20,000 tweets, no timestamps.</p>
+  </div>
+</div>
+
+<h2>5. The tool: Gentle Flag</h2>
+<div class="kpis">
+  <div class="kpi warn"><b>80%</b><span>of crisis-style posts caught, on people the model never saw</span></div>
+  <div class="kpi"><b>93%</b><span>of its "may need attention" flags are right</span></div>
+  <div class="kpi"><b>0.95</b><span>AUC of the crisis-language model</span></div>
+  <div class="kpi"><b>0.75</b><span>F1 of the stress model (Dreaddit)</span></div>
+</div>
+<p>A website and browser extension for moderators: paste a post, a Reddit thread or a tweet link to see which posts may need attention and why; flagged posts go first in the mod queue with a one-click 988 support message. Runs on the moderator's device, no usernames, never acts on its own, no time features.</p>
+<p class="small">Limits: not a diagnosis; misses about 1 in 5 crisis-style posts; kind replies ("please talk to someone") can be flagged.</p>
+
+<div class="say"><b>In one line:</b> Phase I's timing result was an artefact of the setup. Fixed properly, timing shows only a small late-night effect (+6% negative language at about 3 a.m. local), too small to help a classifier, so the tool reads only the words.</div>
+</body></html>
