@@ -20,6 +20,7 @@ p { margin: 4px 0; }
 .say { background: #F6F7F9; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
 .small { font-size: 8pt; color: #6A7280; }
 .break { break-before: page; }
+.dense table { font-size: 8.1pt; } .dense th, .dense td { padding: 2px 5px; } .dense h2 { margin-top: 10px; }
 </style></head><body>
 
 <h1>Does timing matter? Phase II results</h1>
@@ -91,5 +92,38 @@ p { margin: 4px 0; }
 <p>A website and browser extension for moderators: paste a post, a Reddit thread or a tweet link to see which posts may need attention and why; flagged posts go first in the mod queue with a one-click 988 support message. Runs on the moderator's device, no usernames, never acts on its own, no time features.</p>
 <p class="small">Limits: not a diagnosis; misses about 1 in 5 crisis-style posts; kind replies ("please talk to someone") can be flagged.</p>
 
+
+<div class="dense">
+<h2 class="break">6. Did timing matter? Each question answered</h2>
+<table>
+  <tr><th style="width:28%">Question</th><th style="width:11%">Answer</th><th>Numbers (95% interval)</th></tr>
+  <tr><td>Does the <b>hour of posting (UTC)</b> help a model tell the communities apart?</td><td class="no">No</td><td>Time features alone: 0.15 macro F1, the same as guessing (0.145). Adding time to text: -0.015 (TF-IDF), -0.002 (MentalRoBERTa), +0.006 (BiLSTM).</td></tr>
+  <tr><td>Does the <b>month</b> matter?</td><td class="no">Only as a trap</td><td>In the paper's 2021 to 2022 split, three classes only exist from Nov 2021, so month "predicts" the class. Adding month dropped TF-IDF from 0.565 to 0.248 macro F1. It is a data-collection artefact, not behaviour.</td></tr>
+  <tr><td>Are <b>late-night posts</b> (midnight to 5 a.m., local time) more distressed?</td><td class="yes">Yes, a little</td><td>Negative language +5.8% (+1.4% to +10.2%) vs the same person's daytime posts; stress +0.5 points (-0.04 to +0.96). Peak around 3 a.m.</td></tr>
+  <tr><td>Same question using <b>UTC</b> or one time zone for everyone?</td><td class="no">No</td><td>UTC unusual hour: +0.1% (-2.5% to +2.9%). Everyone on US Eastern: -1.0% (-5.9% to +3.9%). The time-zone mix hides the effect.</td></tr>
+  <tr><td>Are posts more stressed at the <b>end of the month</b> (days 25 to 31, before payday)?</td><td class="no">No</td><td>Stress +0.06 points (-0.17 to +0.28); money words -0.013 (-0.041 to +0.014); negative emotion +0.12 (-0.002 to +0.24), the closest but still includes 0.</td></tr>
+  <tr><td>Are <b>weekends</b> worse than weekdays?</td><td class="no">No</td><td>Stress +0.04 points (-0.16 to +0.23); negative emotion +0.05 (-0.06 to +0.17). Control communities are slightly <i>less</i> negative at weekends.</td></tr>
+  <tr><td>Are <b>Mondays</b> worse?</td><td class="no">No</td><td>Stress +0.16 points (-0.05 to +0.36); sadness +0.04 (-0.01 to +0.08).</td></tr>
+  <tr><td>Did the <b>COVID lockdown</b> raise isolation?</td><td class="yes">Yes, for everyone</td><td>Isolation words +0.10 per 100 words in mental-health communities (about +47%), but +0.11 in control communities too. Difference: -0.01 (-0.07 to +0.04).</td></tr>
+  <tr><td>Did COVID raise <b>distress in mental-health communities specifically</b>?</td><td class="no">Not reliably</td><td>Stress: -0.06 points vs controls (-0.46 to +0.35). Negative emotion: +0.24 vs controls (+0.004 to +0.47), but gone against 2018 and when some controls are left out.</td></tr>
+  <tr><td>Did COVID change <b>how much</b> people posted?</td><td class="no">Not specifically</td><td>Posts per day -12% in mental-health and -16% in control communities; difference +4.8% (-2.6% to +12.7%).</td></tr>
+  <tr><td>Could we test timing on <b>Twitter</b>?</td><td>Not possible</td><td>The labelled tweet set has no timestamps.</td></tr>
+</table>
+
+<h2>7. What the numbers mean</h2>
+<table>
+  <tr><th style="width:22%">Metric</th><th>What it means</th><th style="width:22%">Our values</th></tr>
+  <tr><td><b>Accuracy</b></td><td>Share of posts given the right label.</td><td>0.78 (B), 0.74 (A), 0.73 (C)</td></tr>
+  <tr><td><b>Macro F1</b> (main)</td><td>F1 for each of the 6 classes, then averaged, so small classes like schizophrenia (4% of posts) count as much as big ones. 1 = perfect, 0.145 = random guessing.</td><td>0.68 (B), 0.64 (A), 0.61 (C)</td></tr>
+  <tr><td><b>Weighted F1</b></td><td>F1 averaged by class size; used only to compare with the anchor paper, which reported it.</td><td>Ours 0.730 vs paper 0.722 (text only)</td></tr>
+  <tr><td><b>Precision</b> / <b>Recall</b></td><td>Precision: of the posts flagged, how many were right. Recall: of the posts that should be flagged, how many were caught. F1 combines both.</td><td>Crisis model: precision 0.93, recall 0.80, F1 0.86</td></tr>
+  <tr><td><b>AUC</b></td><td>How well a score ranks positives above negatives, at any threshold. 0.5 = guessing, 1 = perfect.</td><td>Crisis 0.95; stress 0.81; Twitter 0.46 to 0.55</td></tr>
+  <tr><td><b>95% interval</b></td><td>We resample people 1,000 times and keep the middle 95% of results. If the interval includes 0, the effect is not real.</td><td>e.g. night +1.4% to +10.2%: real</td></tr>
+  <tr><td><b>Effect size</b></td><td>How big a change is: % of the usual level, or percentage points for stress (0 to 100).</td><td>Night: +5.8% negative language</td></tr>
+  <tr><td><b>Difference-in-differences</b></td><td>(change in 2020 after lockdown) minus (change over the same weeks of 2019), for mental-health minus control communities, so normal seasonal and Reddit-wide changes cancel out.</td><td>COVID tests</td></tr>
+  <tr><td><b>McNemar test</b></td><td>On the same posts, is one model right where the other is wrong more often than chance?</td><td>B beats A and C, p &lt; 0.001</td></tr>
+</table>
+
+</div>
 <div class="say"><b>In one line:</b> Phase I's timing result was an artefact of the setup. Fixed properly, timing shows only a small late-night effect (+6% negative language at about 3 a.m. local), too small to help a classifier, so the tool reads only the words.</div>
 </body></html>
