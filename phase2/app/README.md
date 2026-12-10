@@ -1,6 +1,6 @@
 # Gentle Flag web app
 
-A website for moderators and peer supporters. Paste a post, or a Reddit thread / subreddit / tweet link: every post and comment is checked by our three models, and the page shows how many may need attention, how stressed they read, which community they resemble, and the words behind each score.
+A website for moderators and peer supporters, with three views: **Check posts**, **Moderator view** (a mockup mod queue with one-click support messages) and **How it works**. The models run in the browser, so checking text works even without the server; the server is only needed for tweet links. Paste a post, or a Reddit thread / subreddit / tweet link: every post and comment is checked by our three models, and the page shows how many may need attention, how stressed they read, which community they resemble, and the words behind each score.
 
 ## Run it (laptop)
 ```
