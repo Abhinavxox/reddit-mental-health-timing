@@ -7,11 +7,13 @@ Phase I showed that posting time did not help; Phase II explains **why**, tests 
 | What went wrong in Phase I | How Phase II fixed it | What we found |
 |---|---|---|
 | We predicted which subreddit a post came from, not how the person feels | Measured distress: a stress model (Dreaddit), negative emotion, sadness, anxiety, "I/me" words | |
-| Times were UTC, mixing time zones (Jacky) | Compared each person with their own usual posting hour | Late nights: no effect |
+| Times were UTC, mixing time zones (Jacky) | Estimated each person's local time from their sleep gap | **Late nights (local): about 6% more negative.** Invisible in UTC |
 | Month was a data-collection shortcut (Jacky's SHAP) | Compared each community only with itself; control communities | Models use time for under 3% of decisions |
-| No users, short period | Low et al. data with authors, 2018 to 2020 | End of month: no effect. COVID: mental-health communities stayed negative while others became less negative (suggestive) |
+| No users, short period | Low et al. data with authors, 2018 to 2020 | End of month, weekends: no effect. COVID gap: not robust |
 
-**What we say:** "Timing failed because of how the question and data were set up. When we fixed that, everyday timing still did not change distress; a major event (lockdown) did. So the tool reads only the words."
+**What we say:** "Timing failed because of how the question and data were set up. When we corrected for time zones and compared each person with themselves, a small real effect appeared: posts between midnight and 5 a.m. are about 6% more negative. Payday, weekends and COVID showed nothing reliable. The effect is too small to help a classifier, so the tool reads only the words."
+
+**Twitter:** our Reddit models do not transfer (AUC about 0.5); the only labelled tweet set has user-level labels, so a model trained on it learns topics, not depression.
 
 ## Part 2. The tool: Gentle Flag
 - **Website (React + Python):** paste a post, several posts, a whole Reddit thread (.json), or a tweet link. Shows how many may need attention, stress, which community they resemble, and the words behind each score.
@@ -38,8 +40,8 @@ Phase I showed that posting time did not help; Phase II explains **why**, tests 
 - Tested on Reddit only so far.
 
 ## Next steps
-1. **Twitter generalisation:** test the models on a labelled Twitter dataset (Sudesh, Jacky).
-2. **Timing on Twitter with real local time** where user location is known (Jacky).
+1. **Cross-platform:** find tweets labelled one by one and retrain on them (Reddit models do not transfer).
+2. **Late-night effect at scale:** confirm the local-time result on more users (Pushshift) and follow users over time.
 3. **Pilot with volunteer moderators** and ask what helps.
 4. **Package as a Reddit mod tool** through Reddit's developer platform, so it runs inside the mod queue.
 5. **Better crisis model** trained on expert-rated posts.

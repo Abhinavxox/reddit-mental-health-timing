@@ -25,30 +25,34 @@ We fixed each problem and asked a better question: **does time change how distre
 
 ## 3. Results
 
-### COVID lockdown (after Mar 13, 2020, compared with the same weeks of 2019)
-| Measure | Mental-health communities | Control communities | Difference |
-|---|---|---|---|
-| Negative-emotion words | no change (+0.06) | **fell** (-0.18) | **+0.24, real** (interval 0.01 to 0.45) |
-| Isolation words | **rose** by about half (+0.10) | **rose** just as much (+0.11) | none |
-| Stress (model) | fell slightly | fell slightly | none |
-| Sadness, anxiety, "I/me" words | no change | no change | none |
-| Posts per day | -12% | -16% | none |
+| Idea | How we tested it | Answer |
+|---|---|---|
+| **Late nights, local time** | Estimated each person's time zone from their quietest 5 hours (assumed 2 to 7 a.m. local), then compared their midnight-to-5 a.m. posts with their 9 a.m.-to-9 p.m. posts. 608 people, 12,643 posts. | **Yes, small.** Night posts are about 6% more negative (VADER +0.007, interval 0.002 to 0.013). Stress is also slightly higher (+0.005, interval just touches 0). Negativity peaks around 3 a.m. local (figure `night_local_hour.png`). |
+| Late nights, UTC clock | Same posts, UTC hours, or everyone assumed on US Eastern time | No effect. **The time-zone mix was hiding the effect**, which is exactly Jacky's point. |
+| COVID lockdown | Mental-health vs control communities, after Mar 13 2020 vs same weeks of 2019 | Isolation words rose about 50%, but equally everywhere. Negative emotion: mental-health communities stayed negative while controls improved (+0.24), but **this does not hold up**: it disappears with 2018 as the baseline and when fitness, meditation or parenting is left out, and the weekly chart is noisy (`covid_weekly.png`). Not robust. |
+| End of month | Days 25 to 31 vs days 8 to 20 | No effect on any measure. |
+| Weekends, Mondays | Before lockdown | No effect in mental-health communities (control communities are slightly less negative at weekends). |
 
-**What it means:** during lockdown, ordinary communities became *less* negative while mental-health communities stayed just as negative, so the emotional gap between them widened. Isolation language rose everywhere, which reflects the lockdown itself, not a mental-health signal. This is the one place where time mattered, and it was a big real-world event, not the clock.
+## 4. Does it hold on Twitter?
+Data: `jingjietan/twitter-depression` (Hugging Face), 20,000 tweets labelled depressed / not depressed (labels come from the user, not the tweet). No timestamps, so the timing tests cannot be repeated there.
 
-### End of the month (days 25 to 31 vs days 8 to 20, before lockdown)
-No change in stress, money words, sadness or any other measure, in either group. Negative emotion in mental-health communities was slightly higher at month end (+0.12) but the interval includes 0. **Not supported.**
+| Model | Test AUC (0.5 = guessing) |
+|---|---|
+| Our Reddit community model, P(depression) | 0.51 |
+| Our Reddit stress model | 0.55 |
+| Our Reddit crisis model | 0.46 |
+| Same model type trained on tweets | 0.87 |
 
-### Late nights (posts at an hour unusual for that person)
-151,000 posts, 2,408 people with 5 or more posts. Unusual-hour posts are no more stressed or negative than the same person's usual posts, in all five communities. Even a 3% rise would have shown. **Not supported.**
+**Our Reddit models do not transfer to Twitter.** Tweets are about ten times shorter and use different words. The tweet-trained model looks strong, but its top words are band names, "vegan", "migraine", "trump" and "riverdale": it learned *who* tweets about *what*, because the labels belong to users, not tweets. So this dataset cannot measure real transfer either. A fair cross-platform test needs tweets labelled one by one.
 
-## 4. What we can say
-- Timing did not help in Phase I because of how the question and data were set up: subreddit labels, UTC times, a collection artefact, and no users.
-- With those fixed, everyday timing (late nights, payday) still shows no effect on distress.
-- A major event (COVID lockdown) did show an effect: mental-health communities stayed negative while everyone else became less negative.
-- Caution: we tested about 10 measures per idea, so one "real" result could appear by chance. The COVID negative-emotion gap is suggestive and needs confirming on more years.
+## 5. What we can say
+- Phase I failed to find a timing effect because of the setup: subreddit labels, UTC times, a collection artefact and no users.
+- **When time zones are corrected and each person is compared with themselves, a small late-night effect appears: about 6% more negative language between midnight and 5 a.m.** It was invisible in UTC.
+- Payday, weekends and Mondays show nothing. The COVID gap does not survive robustness checks.
+- The effect is too small to help a classifier, which is why the tool reads only the words.
+- Models trained on Reddit do not carry over to Twitter; a cross-platform tool needs platform-specific training data.
 
-## 5. The tool
+## 6. The tool
 **Gentle Flag**, a website (React + Python) and a browser extension for moderators and peer supporters. Paste a post, or a Reddit thread or tweet link; it checks every post and comment and shows how many may need attention, how stressed they read, which community they resemble, and the words behind each score, with crisis resources. It uses no time features, because our research showed they do not help. See `phase2/app/README.md`.
 
 Files: `phase2/results/` (all tables), `phase2/pilot_timing.py`, `phase2/h1_night.py`, `phase2/distress.py`, Jacky's notebook in `phase2/notebooks/`, decisions D36 to D43 in `logs/decision_log.md`.

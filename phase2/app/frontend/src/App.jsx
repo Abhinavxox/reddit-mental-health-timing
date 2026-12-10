@@ -260,7 +260,7 @@ function About() {
       </div>
       <div className="card">
         <h3>What our research found</h3>
-        <p>We tested whether <i>when</i> someone posts (time of day, end of month, COVID lockdown) changes how distressed they sound. Everyday timing showed no effect; lockdown widened the gap between mental-health communities and others. So the tool reads only the words, not the time.</p>
+        <p>We tested whether <i>when</i> someone posts changes how distressed they sound. Once each person's time zone is estimated, posts between midnight and 5 a.m. are about 6% more negative than the same person's daytime posts. End of month, weekends and the COVID lockdown showed no reliable effect. The late-night effect is too small to help a model, so the tool reads only the words.</p>
       </div>
       <div className="card">
         <h3>Limits</h3>

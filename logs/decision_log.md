@@ -173,3 +173,13 @@ The paper released no code, so every choice below is ours. Each is also a possib
 **D42. Distress measure: TF-IDF + logistic regression trained on Dreaddit (human stress labels), test F1 0.754, AUC 0.81.** MentalRoBERTa version runs on Colab.
 
 **D43. Crisis model for the extension: r/SuicideWatch vs other subreddits, split by author, threshold set on validation to catch 80% of SuicideWatch posts.** Test AUC 0.953, precision 0.931 at recall 0.80. It is a community signal, not a risk rating.
+
+---
+
+## Dec 10, 2026: time zones, COVID checks, Twitter
+
+**D44. Local time estimated per person from their quietest 5 posting hours (assumed 2 to 7 a.m. local), leave-one-out, people with 10+ posts.** With this, midnight-to-5 a.m. posts are about 6% more negative than the same person's daytime posts (VADER +0.007 [0.002, 0.013]); assuming US Eastern time shows nothing. Answers Jacky's UTC point.
+
+**D45. The COVID negative-emotion gap is reported as not robust.** Significant against 2019 but not against 2018, and it disappears when fitness, meditation or parenting is left out.
+
+**D46. Twitter (jingjietan/twitter-depression): Reddit models do not transfer (AUC 0.46 to 0.55).** The tweet-trained model's 0.87 comes from user-level labels (top words are band names and topics), so it is not evidence of depression detection.
