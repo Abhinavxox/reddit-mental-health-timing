@@ -131,7 +131,7 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
 
 // 8 Demo
 {
-  const s = slide("Live demo", "Run: python backend/server.py, open localhost:8000. Backup: demo/Gentle_Flag_demo.mp4");
+  const s = slide("Live demo", "Live: gentle-flag.vercel.app. Local: python backend/server.py, open localhost:8000. Backup: demo/Gentle_Flag_demo.mp4");
   s.addImage({ path: path.join(IMG, "app_results.jpg"), x: 0.5, y: 1.1, w: 3.9 * 800 / 870, h: 3.9 });
   s.addImage({ path: path.join(IMG, "app_modqueue.jpg"), x: 4.3, y: 1.1, w: 3.9 * 800 / 870, h: 3.9 });
   s.addText([
@@ -139,6 +139,7 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     { text: "2. Models score every post", options: { breakLine: true } },
     { text: "3. Flagged posts go first, with the reasons", options: { breakLine: true } },
     { text: "4. Moderator view: sorted queue", options: { breakLine: true } },
+    { text: "gentle-flag.vercel.app", options: { bold: true, color: TEAL } },
   ], { x: 8.0, y: 1.2, w: 1.8, h: 3.5, fontSize: 12, color: NAVY, valign: "top", paraSpaceAfter: 10, margin: 0 });
 }
 
@@ -200,7 +201,7 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
   const s = pres.addSlide();
   s.background = { color: NAVY };
   s.addText("Thank you. Questions?", { x: 0.6, y: 1.8, w: 8.8, h: 0.8, fontFace: "Cambria", fontSize: 36, bold: true, color: "FFFFFF", margin: 0 });
-  s.addText("Code and run steps: github.com/Abhinavxox/reddit-mental-health-timing (phase2/)", { x: 0.6, y: 2.8, w: 8.8, h: 0.4, fontSize: 14, color: "CBD5E1", margin: 0 });
+  s.addText("Try it: gentle-flag.vercel.app   ·   Code: github.com/Abhinavxox/reddit-mental-health-timing (phase2/)", { x: 0.6, y: 2.8, w: 8.8, h: 0.4, fontSize: 14, color: "CBD5E1", margin: 0 });
   s.addText("In crisis? Call or text 988 (Canada and US)", { x: 0.6, y: 4.6, w: 8.8, h: 0.35, fontSize: 12, bold: true, color: TEAL, margin: 0 });
 }
 

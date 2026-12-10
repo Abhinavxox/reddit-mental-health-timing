@@ -2,6 +2,8 @@
 
 A website for moderators and peer supporters, with three views: **Check posts**, **Moderator view** (a mockup mod queue with one-click support messages) and **How it works**. The models run in the browser, so checking text works even without the server; the server is only needed for tweet links. Paste a post, or a Reddit thread / subreddit / tweet link: every post and comment is checked by our three models, and the page shows how many may need attention, how stressed they read, which community they resemble, and the words behind each score.
 
+**Live version:** https://gentle-flag.vercel.app (no install needed). Pasting posts and Reddit threads works there because the models run in the browser. Tweet and Reddit links need the local server below.
+
 ## Run it on any laptop
 You need Python 3.9 or newer. You do not need Node, a GPU, an API key or an internet connection. The built website is already in the repo.
 

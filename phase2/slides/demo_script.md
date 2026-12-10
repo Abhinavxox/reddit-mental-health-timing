@@ -1,6 +1,8 @@
 # Phase II presentation: demo script (Fri Dec 11, 11:30, Ouellette 300)
 
 ## Before class (on the demo laptop)
+Easiest: open https://gentle-flag.vercel.app. Everything in the demo below works there. Run it locally as a backup:
+
 1. `git pull`
 2. Start the app (steps in `phase2/app/README.md`):
    ```

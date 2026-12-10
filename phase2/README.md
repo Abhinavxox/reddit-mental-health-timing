@@ -3,7 +3,9 @@
 Phase I showed that posting time does not help classify mental-health posts, and that the text model does the work. Phase II explains why timing failed, tests it the right way, and turns the text models into Gentle Flag: a tool that helps moderators see posts that may need help first. A person makes every decision.
 
 ## Run the demo
-See `app/README.md`. Short version (Python 3.9+, nothing else):
+Live: https://gentle-flag.vercel.app (works on any device, nothing to install).
+
+To run it yourself, see `app/README.md`. Short version (Python 3.9+, nothing else):
 
 ```
 cd phase2/app
