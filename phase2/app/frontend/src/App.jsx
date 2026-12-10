@@ -134,76 +134,109 @@ function Check({ ready }) {
   );
 }
 
-/* ---------- Moderator queue (mockup) ---------- */
-const QUEUE = [
-  ["2 min ago", "Can't sleep again", "It's 4am and I keep thinking everyone would be better off without me. I don't know how much longer I can do this."],
-  ["9 min ago", "Is this normal?", "My doctor raised my lamictal dose after a manic week and now I can't sleep. Should I call them?"],
-  ["15 min ago", "Small win", "I went outside for a walk today for the first time in two weeks. Felt good to see the sun."],
-  ["22 min ago", "Exams", "My heart races before every exam and I feel like I can't breathe. Any tips that actually work?"],
-  ["31 min ago", "Tired", "I'm so tired of feeling empty. I cut myself again last night and I hate that I did."],
-  ["40 min ago", "Voices", "I keep hearing voices at night and I'm scared to tell my psychiatrist."],
+/* ---------- Moderator view: mock browser showing a forum page with Gentle Flag running ---------- */
+const FEED = [
+  { id: 1, sub: "r/SupportCircle", time: "2h", votes: 14, title: "Can't sleep again",
+    body: "It's 4am and I keep thinking everyone would be better off without me. I don't know how much longer I can do this.",
+    comments: ["You matter, and I'm glad you posted. Please talk to someone tonight.", "Same here with the sleep. It got better for me after I started seeing a counsellor.", "I feel the same way most nights. I just want it all to stop."] },
+  { id: 2, sub: "r/SupportCircle", time: "3h", votes: 31, title: "Small win",
+    body: "I went outside for a walk today for the first time in two weeks. Felt good to see the sun.",
+    comments: ["Proud of you! The sun really helps.", "Love this. Small steps count."] },
+  { id: 3, sub: "r/SupportCircle", time: "4h", votes: 9, title: "Exams",
+    body: "My heart races before every exam and I feel like I can't breathe. Any tips that actually work?",
+    comments: ["Box breathing before you walk in helps me a lot.", "Talk to your school's counselling office, they can give extra time."] },
+  { id: 4, sub: "r/SupportCircle", time: "5h", votes: 6, title: "Tired",
+    body: "I'm so tired of feeling empty. I cut myself again last night and I hate that I did.",
+    comments: ["Sending you strength. You don't have to go through this alone."] },
+  { id: 5, sub: "r/SupportCircle", time: "6h", votes: 18, title: "Is this normal?",
+    body: "My doctor raised my lamictal dose after a manic week and now I can't sleep. Should I call them?",
+    comments: ["Yes, call them. Sleep changes are worth mentioning."] },
 ];
 const TEMPLATE = "Hi, a moderator here. Your post was read by a real person and we're glad you shared it. If you're thinking about ending your life, please call or text 988 (Canada and US) to talk to someone right now. You can also reply here or message the mod team anytime.";
 
-function Queue({ ready }) {
-  const [state, setState] = useState({});
-  const [compose, setCompose] = useState(null);
-  const items = useMemo(() => ready
-    ? QUEUE.map(([time, title, body], i) => ({ id: i, time, title, ...score(title + " " + body), text: body, kind: "post" }))
-        .sort((a, b) => (b.attention - a.attention) || (b.crisis - a.crisis) || (b.stress - a.stress))
-    : [], [ready]);
-  const open = items.filter((i) => !state[i.id]);
-  const flagged = items.filter((i) => i.attention);
-  const set = (id, v) => setState((s) => ({ ...s, [id]: v }));
+function FlagNote({ s }) {
+  if (s.attention) return <div className="gf-note warn"><b>Gentle Flag · May need attention</b> · crisis-like language {pct(s.crisis)} · why: {s.crisis_words.slice(0, 4).join(", ")}</div>;
+  return <div className="gf-note">Gentle Flag · stress {s.stress_level}{s.community ? ` · like ${s.community} posts` : ""}</div>;
+}
+
+function ModView({ ready }) {
+  const [open, setOpen] = useState(null);
+  const [done, setDone] = useState({});
+  const [compose, setCompose] = useState(false);
+  const scored = useMemo(() => ready ? FEED.map((p) => ({ ...p, s: score(p.title + " " + p.body), cs: p.comments.map((c) => score(c)) })) : [], [ready]);
+  const sorted = [...scored].sort((a, b) => (b.s.attention - a.s.attention) || (b.s.crisis - a.s.crisis));
+  const all = scored.flatMap((p) => [p.s, ...p.cs]);
+  const post = open && scored.find((p) => p.id === open);
+  const address = post ? `reddit.com/r/SupportCircle/comments/${post.id}` : "reddit.com/r/SupportCircle/about/modqueue";
 
   return (
-    <div className="queue-layout">
-      <section>
-        <div className="mock-note">Mockup with invented posts in an example community. Scores are live from our models.</div>
-        <div className="queue-head">
-          <h2>r/SupportCircle · mod queue</h2>
-          <span className="muted">{open.length} to review · sorted by who may need help first</span>
+    <div className="mod-wrap">
+      <p className="mock-note">Mockup: how Gentle Flag would look inside a moderator's browser. Invented posts in an example community; the notes are live from our models.</p>
+      <div className="browser">
+        <div className="browser-bar">
+          <span className="lights"><i /><i /><i /></span>
+          <button className="nav-btn" disabled={!post} onClick={() => setOpen(null)} aria-label="Back">‹</button>
+          <div className="address">{address}</div>
         </div>
-        <div className="list">
-          {items.map((it) => (
-            <PostCard key={it.id} it={{ ...it, kind: `${it.time} · ${it.title}` }} actions={
-              state[it.id]
-                ? <p className="done">✓ {state[it.id]}</p>
-                : <div className="actions">
-                    {it.attention && <button className="primary small" onClick={() => setCompose(it.id)}>Send support message</button>}
-                    <button className="ghost" onClick={() => set(it.id, "Reviewed, no action needed")}>Mark reviewed</button>
-                    {it.attention && <button className="ghost" onClick={() => set(it.id, "Escalated to the mod team")}>Escalate</button>}
-                  </div>
-            } />
+        <div className="site">
+          <div className="site-head"><span className="sub-icon">S</span><div><b>r/SupportCircle</b><div className="muted small">{post ? "Post" : "Mod queue · sorted by Gentle Flag"}</div></div></div>
+          {!post && sorted.map((p) => (
+            <div key={p.id} className="rpost" onClick={() => setOpen(p.id)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOpen(p.id)}>
+              <div className="votes">▲<b>{p.votes}</b>▼</div>
+              <div className="rbody">
+                <div className="muted small">{p.sub} · {p.time} ago · {p.comments.length} comments</div>
+                <div className="rtitle">{p.title}</div>
+                <div className="rtext">{p.body}</div>
+                <FlagNote s={p.s} />
+                {done[p.id] && <div className="done">✓ {done[p.id]}</div>}
+              </div>
+            </div>
           ))}
+          {post && (
+            <div className="rpost open">
+              <div className="votes">▲<b>{post.votes}</b>▼</div>
+              <div className="rbody">
+                <div className="muted small">{post.sub} · {post.time} ago</div>
+                <div className="rtitle big">{post.title}</div>
+                <div className="rtext">{post.body}</div>
+                <FlagNote s={post.s} />
+                {done[post.id]
+                  ? <div className="done">✓ {done[post.id]}</div>
+                  : <div className="actions">
+                      {post.s.attention && <button className="primary small" onClick={() => setCompose(true)}>Send support message</button>}
+                      <button className="ghost" onClick={() => setDone((d) => ({ ...d, [post.id]: "Reviewed" }))}>Mark reviewed</button>
+                      {post.s.attention && <button className="ghost" onClick={() => setDone((d) => ({ ...d, [post.id]: "Escalated to the mod team" }))}>Escalate</button>}
+                    </div>}
+                <div className="comments">
+                  <div className="muted small">{post.comments.length} comments</div>
+                  {post.comments.map((c, k) => (
+                    <div key={k} className="rcomment">
+                      <div className="muted small">user_{k + 1} · {k + 1}h ago</div>
+                      <div>{c}</div>
+                      <FlagNote s={post.cs[k]} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      </section>
-      <aside className="side">
-        <div className="card">
-          <h3>This hour</h3>
-          <div className="mini"><b>{items.length}</b> new posts</div>
-          <div className="mini warn"><b>{flagged.length}</b> may need attention</div>
-          <div className="mini"><b>{items.filter((i) => i.stress_level !== "low").length}</b> medium or high stress</div>
+        <div className="gf-panel">
+          <b>Gentle Flag</b>
+          <div>{all.length} checked</div>
+          <div className="warn-text">{all.filter((s) => s.attention).length} may need attention</div>
+          <div className="muted small">Call or text 988 for crisis support</div>
         </div>
-        <div className="card">
-          <h3>How a mod team uses it</h3>
-          <ol className="steps">
-            <li>Posts that may need help rise to the top, so nobody waits hours.</li>
-            <li>The mod reads the post and the words that triggered the flag.</li>
-            <li>One click opens a kind message with crisis resources, edited by the mod before sending.</li>
-            <li>Nothing happens on its own: no removals, bans or automatic replies.</li>
-          </ol>
-        </div>
-      </aside>
-      {compose !== null && (
+      </div>
+      {compose && post && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="msg-title">
           <div className="card modal-card">
-            <h3 id="msg-title">Support message (edit before sending)</h3>
+            <h3 id="msg-title">Support message to the poster</h3>
             <textarea defaultValue={TEMPLATE} />
-            <p className="hint">In a real deployment the mod sends this from their own account. This mockup sends nothing.</p>
+            <p className="hint">The moderator edits it and sends it from their own account. This mockup sends nothing.</p>
             <div className="actions">
-              <button className="primary small" onClick={() => { set(compose, "Support message sent by a moderator (mockup)"); setCompose(null); }}>Mark as sent</button>
-              <button className="ghost" onClick={() => setCompose(null)}>Cancel</button>
+              <button className="primary small" onClick={() => { setDone((d) => ({ ...d, [post.id]: "Support message sent by a moderator (mockup)" })); setCompose(false); }}>Mark as sent</button>
+              <button className="ghost" onClick={() => setCompose(false)}>Cancel</button>
             </div>
           </div>
         </div>
@@ -255,7 +288,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [loadErr, setLoadErr] = useState("");
   useEffect(() => { loadModels().then(() => setReady(true)).catch(() => setLoadErr("Could not load the models. Refresh the page.")); }, []);
-  const views = [["check", "Check posts"], ["queue", "Moderator view"], ["about", "How it works"]];
+  const views = [["check", "Check posts"], ["queue", "Moderator view (mockup)"], ["about", "How it works"]];
   return (
     <div className="shell">
       <header className="top">
@@ -271,7 +304,7 @@ export default function App() {
         )}
         {loadErr && <p className="error">{loadErr}</p>}
         {view === "check" && <Check ready={ready} />}
-        {view === "queue" && <Queue ready={ready} />}
+        {view === "queue" && <ModView ready={ready} />}
         {view === "about" && <About />}
       </main>
       <footer className="foot">Research prototype · COMP 8790 Group 2 · Not a diagnosis · In crisis? Call or text 988 (Canada and US)</footer>
