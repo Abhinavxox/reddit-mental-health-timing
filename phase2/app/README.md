@@ -11,15 +11,14 @@ python phase2/app/backend/server.py
 ```
 Open http://localhost:8000
 
-## Reddit links
-Reddit blocks anonymous scripts, so the app uses Reddit's official API:
-1. Log in to Reddit, go to https://www.reddit.com/prefs/apps, click "create another app", choose **script**, any name, redirect uri `http://localhost:8000`.
-2. Copy the id (under the app name) and the secret.
-3. Start the server with them:
-```
-REDDIT_CLIENT_ID=xxxx REDDIT_CLIENT_SECRET=yyyy python phase2/app/backend/server.py
-```
-A thread link checks the post and all its comments (up to 300); a subreddit link checks the newest 50 posts.
+## Reddit without an API key
+Reddit blocks scripts that are not logged in, so the website cannot read a Reddit link by itself. Two ways that need no key:
+1. **Paste the thread:** open the thread in your own browser, add `.json` to the end of the address (for example `https://www.reddit.com/r/Anxiety/comments/abc123/title/.json`), select all, copy, and paste it into the "Paste text" box. The app finds the post and every comment and checks them all (up to 300). A subreddit page with `.json` works too (its newest posts).
+2. **Use the browser extension** (`phase2/extension`) on the Reddit page itself: it notes every post and comment and shows a summary box in the corner.
+
+If you do get a key later: create a "script" app at https://www.reddit.com/prefs/apps and start the server with `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` set; then Reddit links work directly.
+
+You can also paste several posts separated by a blank line; each is checked on its own.
 
 ## Twitter/X links
 Uses Twitter's public embed service: one tweet per link, no login. Replies are only shown to logged-in users, so they are not included.
@@ -36,4 +35,5 @@ npm run build        # or: npm run dev (with the backend running)
 
 ## Privacy and limits
 - Usernames are never returned or shown; nothing is stored.
+- Supportive replies ("please reach out, call 988") can be flagged, because they use the same words as crisis posts.
 - Not a diagnosis. Labels come from subreddits. The crisis model catches about 80% of SuicideWatch-style posts (93% precision on held-out authors) and can flag quotes or dark jokes. A human always decides.

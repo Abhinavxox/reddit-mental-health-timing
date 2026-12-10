@@ -1,3 +1,6 @@
 .gf-badge { font: 12px/1.4 system-ui, sans-serif; color: #324A5F; background: #EEF2F6; border-radius: 6px; padding: 4px 8px; margin: 4px 0; }
 .gf-badge.gf-crisis { color: #7A2E1B; background: #FDE8E0; }
 .gf-badge a { color: inherit; text-decoration: underline; }
+.gf-panel { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; font: 12px/1.45 system-ui, sans-serif; color: #18232F; background: #FFFFFF; border: 1px solid #D9E0E7; border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); max-width: 260px; }
+.gf-panel .gf-warn { color: #9A3412; font-weight: 600; }
+.gf-panel a { color: #9A3412; }

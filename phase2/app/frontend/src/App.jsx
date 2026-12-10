@@ -76,12 +76,12 @@ export default function App() {
         </div>
         {mode === "text" ? (
           <>
-            <label htmlFor="text" className="note">Post text</label>
+            <label htmlFor="text" className="note">One post, several posts separated by a blank line, or a whole Reddit thread: open it in your browser, add <code>.json</code> to the end of the address, copy the page and paste it here.</label>
             <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} />
           </>
         ) : (
           <>
-            <label htmlFor="url" className="note">A Reddit thread, a subreddit (newest 50 posts), or a single tweet</label>
+            <label htmlFor="url" className="note">A single tweet link. Reddit links need an API key; without one, use the .json paste in the other tab.</label>
             <input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.reddit.com/r/Anxiety/comments/… or https://x.com/…/status/…" />
           </>
         )}

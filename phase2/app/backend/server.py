@@ -65,7 +65,7 @@ def clean(text):
 def reddit_token():
     cid, secret = os.environ.get("REDDIT_CLIENT_ID"), os.environ.get("REDDIT_CLIENT_SECRET")
     if not cid or not secret:
-        raise HTTPException(400, "Reddit links need a free Reddit API key. Create a 'script' app at reddit.com/prefs/apps, then start the server with REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET set. You can still paste the text instead.")
+        raise HTTPException(400, "Reddit blocks direct links without an API key. Instead: open the thread in your browser, add .json to the end of its address, copy the whole page, and paste it in the Paste text tab. Or use the Gentle Flag browser extension on the Reddit page itself.")
     if _token["value"] and time.time() < _token["expires"]:
         return _token["value"]
     r = httpx.post("https://www.reddit.com/api/v1/access_token", auth=(cid, secret), data={"grant_type": "client_credentials"}, headers={"User-Agent": UA}, timeout=15)
@@ -122,11 +122,40 @@ def fetch_tweet(url):
     return "one tweet (Twitter/X shows replies only to logged-in users)", [{"kind": "tweet", "text": text}]
 
 
+def parse_reddit_json(raw):
+    """A Reddit page saved as JSON (open the thread in your browser with .json at the end, copy, paste)."""
+    import json
+    data = json.loads(raw)
+    items = []
+    if isinstance(data, list) and len(data) == 2:  # a thread: [post listing, comments listing]
+        d = data[0]["data"]["children"][0]["data"]
+        items.append({"kind": "post", "text": clean(d.get("title", "") + " " + d.get("selftext", ""))})
+        walk_comments(data[1]["data"]["children"], items)
+        return f"r/{d.get('subreddit', '')} thread (pasted JSON)", items[:MAX_ITEMS]
+    if isinstance(data, dict) and data.get("kind") == "Listing":  # a subreddit listing
+        for c in data["data"]["children"]:
+            d = c["data"]
+            items.append({"kind": "post", "text": clean(d.get("title", "") + " " + d.get("selftext", ""))})
+        return "subreddit listing (pasted JSON)", items[:MAX_ITEMS]
+    raise ValueError("not a Reddit page")
+
+
 @app.post("/api/analyze")
 def analyze(body: TextIn):
-    if not body.text.strip():
+    raw = body.text.strip()
+    if not raw:
         raise HTTPException(400, "Paste some text first.")
-    return {"source": "pasted text", **summarize([{"kind": "text", "text": body.text}])}
+    if raw[:1] in "[{":
+        try:
+            source, items = parse_reddit_json(raw)
+            if items:
+                return {"source": source, **summarize(items)}
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise HTTPException(400, "That looks like JSON but not a Reddit page. Open the Reddit thread, add .json to the end of the link, then copy the whole page.")
+    parts = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()]
+    if len(parts) > 1:
+        return {"source": f"{len(parts)} pasted posts (split at blank lines)", **summarize([{"kind": "post", "text": clean(p)} for p in parts[:MAX_ITEMS]])}
+    return {"source": "pasted text", **summarize([{"kind": "text", "text": clean(raw)}])}
 
 
 @app.post("/api/analyze_url")
