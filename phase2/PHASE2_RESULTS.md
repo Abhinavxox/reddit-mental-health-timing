@@ -1,51 +1,54 @@
-# Phase II results, in simple words
+# Phase II: why timing did not matter, and what we found
 
-## The question
-In Phase I, adding *when* a post was written did not help an AI tell which mental-health community a post came from. In Phase II we asked a better question: **does time change how people feel?** We tested three ideas:
+## 1. What went wrong in Phase I
 
-1. **COVID lockdown:** did people in mental-health communities write with more distress after lockdown started (mid-March 2020)?
-2. **Payday:** are posts more stressed at the end of the month, before many people get paid?
-3. **Late nights:** are posts written at an unusual late hour more distressed than the same person's normal posts?
+In Phase I we added posting time (hour, weekday, month) to three models and saw no real gain. We reported that, but we did not explain *why*. Looking back, the experiment could not have shown a timing effect, for four reasons:
 
-We wrote these down before looking at the data, and we report every answer, yes or no.
-
-## How we measured "distress"
-- **Word counts:** how many words about isolation, money stress, suicide, home or sadness a post has (ready-made in the Low et al. data).
-- **Sentiment:** how negative the words are (VADER).
-- **A stress model:** we trained a small AI on Dreaddit, a set of Reddit posts that people labelled "stressed" or "not stressed". It gets 0.75 F1 on posts it never saw.
-
-## How we made the tests fair
-- **Control communities.** All of Reddit can change at once (busier at night, different during COVID). So we compared mental-health subreddits (depression, anxiety, bipolar, bpd, schizophrenia, mentalhealth, lonely) with normal ones (fitness, jokes, meditation, parenting, relationships).
-- **Same community, same person.** Each subreddit is compared only with itself, and for late nights each person is compared only with themselves. This avoids the data trap we found in Phase I (the mix of posts changing over time).
-- **Confidence intervals.** We resampled the people 1,000 times. If the interval includes 0, there is no real effect.
-
-## Results
-
-| Idea | Data | Answer |
+| Problem | What it means | Evidence |
 |---|---|---|
-| COVID lockdown | Low et al. Reddit data, Jan to Apr of 2018, 2019, 2020 (about 400,000 posts) | **Partly.** Isolation words went up by about half after lockdown, but just as much in fitness, jokes and parenting as in mental-health communities. Stress went slightly down everywhere. So lockdown changed how *everyone* wrote, not mental-health communities in particular. |
-| Payday | same data, before lockdown | **No.** Nothing changed at the end of the month, in any measure. |
-| Late nights | Hugging Face Reddit posts with exact times and authors (151,000 posts, 2,408 people with 5+ posts) | **No.** Posts at a person's unusual hour are no more stressed or negative than their usual posts. Even a 3% rise would have shown. |
+| **Wrong question** | We asked the model *which subreddit* a post came from. People in r/depression and r/anxiety post at the same times of day, so time cannot separate them. Time might change *how someone feels*, but we never measured that. | Time alone scored 0.15 macro F1, the same as guessing (0.145). |
+| **UTC clock** | Reddit stores every time in UTC. 2 a.m. UTC is 9 p.m. in New York and 1 p.m. in Sydney, so "hour" mixes day and night from around the world. | Jacky's diagnostic: class shares are flat across UTC hours. |
+| **A data-collection artefact** | In the Kaggle file, depression, bipolar and schizophrenia posts only start in Nov 2021, so "month" secretly tells the model which classes exist. The model used month as a shortcut, not as a real signal. | Jacky's SHAP case study: a depression post was labelled BPD mainly because it was posted in November. Month features crashed Method A to 0.25 on the 2021 to 2022 split. |
+| **No people, only posts** | The Kaggle file has no author column, so we could not compare a person with themselves (for example, "posts later at night than usual"). | |
 
-## What it means
-- Timing does not change how distressed mental-health posts are, at least not in a way we can see in the words.
-- The one real time effect (more isolation language after lockdown) was shared by all of Reddit.
-- This explains Phase I: if time does not change what people write, a model reading their words gains nothing from knowing the time.
+**Do the models even use time?** Jacky's explainability notebook checked all three models. Time features account for under 3% of the neural models' decisions, and shuffling the timestamps changes fewer than 1% of their predictions. TF-IDF leans on month only where the collection artefact lets it. So the models correctly learned that time carries almost nothing useful for this task.
 
-## Limits
-- We do not know anyone's time zone, so "late night" means "an hour unusual for that person".
-- Word counts and a stress model are rough stand-ins for how someone really feels; labels are not diagnoses.
-- Our data cover a few months per year and mostly 2021 for the late-night test.
-- A stronger stress model (MentalRoBERTa) is ready to run on Colab: `phase2/notebooks/distress_colab.ipynb`.
+## 2. What Phase II tested instead
 
-## The tool: Gentle Flag
-A browser extension for moderators and peer supporters. On Reddit it adds a small note to each post:
-- which community the post resembles, and the words that decided it (for example "lamictal, manic" for bipolar);
-- a stress level (low, medium, high);
-- if the post has crisis-like language, an orange "may need attention" note with the trigger words and a link to 988 crisis resources.
+We fixed each problem and asked a better question: **does time change how distressed people's posts are?**
 
-How good the crisis check is: on posts by people it never saw, it catches 80% of SuicideWatch-style posts, and 93% of its flags are right.
+- **Measure distress, not the community:** a stress model trained on Dreaddit (posts labelled stressed / not stressed by people; 0.75 F1), negative sentiment, and LIWC word categories linked to depression (sadness, anxiety, negative emotion, "I/me" words).
+- **Fix the clock:** for late nights, each person is compared with **their own** usual posting hour, so time zones cancel out.
+- **Use data with people and the right years:** Low et al. Reddit data (Jan to Apr 2018, 2019, 2020, with authors) and a Hugging Face Reddit set with exact times and authors.
+- **Use control communities:** fitness, jokes, meditation, parenting, relationships. If something changes everywhere on Reddit, it is not a mental-health effect.
+- **Compare each community only with itself**, and resample people 1,000 times for 95% intervals.
 
-What it never does: diagnose, post, message, store anything, or send text anywhere. It runs entirely in the browser, uses no time features (because time did not help), and a human always decides.
+## 3. Results
 
-Files: results in `phase2/results/`, code in `phase2/`, extension in `phase2/extension/`, decisions D36 to D43 in `logs/decision_log.md`.
+### COVID lockdown (after Mar 13, 2020, compared with the same weeks of 2019)
+| Measure | Mental-health communities | Control communities | Difference |
+|---|---|---|---|
+| Negative-emotion words | no change (+0.06) | **fell** (-0.18) | **+0.24, real** (interval 0.01 to 0.45) |
+| Isolation words | **rose** by about half (+0.10) | **rose** just as much (+0.11) | none |
+| Stress (model) | fell slightly | fell slightly | none |
+| Sadness, anxiety, "I/me" words | no change | no change | none |
+| Posts per day | -12% | -16% | none |
+
+**What it means:** during lockdown, ordinary communities became *less* negative while mental-health communities stayed just as negative, so the emotional gap between them widened. Isolation language rose everywhere, which reflects the lockdown itself, not a mental-health signal. This is the one place where time mattered, and it was a big real-world event, not the clock.
+
+### End of the month (days 25 to 31 vs days 8 to 20, before lockdown)
+No change in stress, money words, sadness or any other measure, in either group. Negative emotion in mental-health communities was slightly higher at month end (+0.12) but the interval includes 0. **Not supported.**
+
+### Late nights (posts at an hour unusual for that person)
+151,000 posts, 2,408 people with 5 or more posts. Unusual-hour posts are no more stressed or negative than the same person's usual posts, in all five communities. Even a 3% rise would have shown. **Not supported.**
+
+## 4. What we can say
+- Timing did not help in Phase I because of how the question and data were set up: subreddit labels, UTC times, a collection artefact, and no users.
+- With those fixed, everyday timing (late nights, payday) still shows no effect on distress.
+- A major event (COVID lockdown) did show an effect: mental-health communities stayed negative while everyone else became less negative.
+- Caution: we tested about 10 measures per idea, so one "real" result could appear by chance. The COVID negative-emotion gap is suggestive and needs confirming on more years.
+
+## 5. The tool
+**Gentle Flag**, a website (React + Python) and a browser extension for moderators and peer supporters. Paste a post, or a Reddit thread or tweet link; it checks every post and comment and shows how many may need attention, how stressed they read, which community they resemble, and the words behind each score, with crisis resources. It uses no time features, because our research showed they do not help. See `phase2/app/README.md`.
+
+Files: `phase2/results/` (all tables), `phase2/pilot_timing.py`, `phase2/h1_night.py`, `phase2/distress.py`, Jacky's notebook in `phase2/notebooks/`, decisions D36 to D43 in `logs/decision_log.md`.

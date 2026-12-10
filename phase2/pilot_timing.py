@@ -21,9 +21,9 @@ MH = ["depression", "anxiety", "bipolarreddit", "bpd", "schizophrenia", "mentalh
 CONTROL = ["fitness", "jokes", "meditation", "parenting", "relationships"]
 PERIODS = {"2018": "2018", "2019": "2019", "post": "2020"}  # 'pre' overlaps 2019, so it is used only when the 2019 file is missing
 COLS = ["subreddit", "author", "date", "post", "n_words", "sent_neg", "isolation_total", "economic_stress_total",
-        "suicidality_total", "liwc_home", "liwc_money", "liwc_sadness", "liwc_anxiety"]
+        "suicidality_total", "liwc_home", "liwc_money", "liwc_sadness", "liwc_anxiety", "liwc_1st_pers", "liwc_negative_emotion"]
 OUTCOMES = {"stress": "stress probability (Dreaddit model)", "sent_neg": "negative sentiment", "isolation": "isolation words /100", "economic_stress": "economic stress words /100",
-            "suicidality": "suicidality words /100", "liwc_home": "LIWC home", "liwc_money": "LIWC money", "liwc_sadness": "LIWC sadness"}
+            "suicidality": "suicidality words /100", "liwc_home": "LIWC home", "liwc_money": "LIWC money", "liwc_sadness": "LIWC sadness", "liwc_anxiety": "LIWC anxiety", "liwc_1st_pers": "LIWC I/me words (depression marker)", "liwc_negative_emotion": "LIWC negative emotion"}
 B = 1000
 rng = np.random.default_rng(0)
 
@@ -134,6 +134,45 @@ def end_mid(g, y):
     return e[0] - m[0], e[1] - m[1]
 
 
+def volume(df):
+    """Posts per day: (2020 after / before) vs (2019 after / before), as a log ratio, per subreddit, then averaged.
+    Bootstrap over days."""
+    rows = []
+    res = {}
+    for grp in ["mental health", "control"]:
+        ests, bss, used = [], [], []
+        for sub, g in df[df.group == grp].groupby("subreddit"):
+            daily = g.groupby([g.year, g.after, g.date.dt.normalize()]).size()
+            cells = {}
+            ok = True
+            for yr in [2019, 2020]:
+                for aft in [False, True]:
+                    try:
+                        v = daily.loc[(yr, aft)].values.astype(float)
+                    except KeyError:
+                        ok = False; break
+                    if len(v) < 10:
+                        ok = False; break
+                    cells[(yr, aft)] = (np.log(v.mean()), np.log(v[rng.integers(0, len(v), (B, len(v)))].mean(1)))
+                if not ok:
+                    break
+            if not ok:
+                continue
+            est = (cells[(2020, True)][0] - cells[(2020, False)][0]) - (cells[(2019, True)][0] - cells[(2019, False)][0])
+            bs = (cells[(2020, True)][1] - cells[(2020, False)][1]) - (cells[(2019, True)][1] - cells[(2019, False)][1])
+            ests.append(est); bss.append(bs); used.append(sub)
+        if used:
+            res[grp] = (np.mean(ests), np.mean(bss, axis=0))
+            lo, hi = ci(res[grp][1])
+            rows.append({"group": grp, "change_in_log_posts_per_day": res[grp][0], "pct_change": 100 * (np.exp(res[grp][0]) - 1), "ci_low_pct": 100 * (np.exp(lo) - 1), "ci_high_pct": 100 * (np.exp(hi) - 1), "subreddits": ", ".join(used)})
+    if len(res) == 2:
+        d = res["mental health"][1] - res["control"][1]
+        lo, hi = ci(d)
+        e = res["mental health"][0] - res["control"][0]
+        rows.append({"group": "MH minus control", "change_in_log_posts_per_day": e, "pct_change": 100 * (np.exp(e) - 1), "ci_low_pct": 100 * (np.exp(lo) - 1), "ci_high_pct": 100 * (np.exp(hi) - 1), "subreddits": ""})
+    return pd.DataFrame(rows)
+
+
 def h3(df):
     return table(per_sub(df, did), "did")
 
@@ -146,7 +185,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     df = load()
     counts = df.groupby(["group", "subreddit", "year"]).size().unstack(fill_value=0)
-    a, b = h3(df), h2(df)
+    a, b, v = h3(df), h2(df), volume(df)
+    v.round(3).to_csv(OUT / "pilot_h3_volume.csv", index=False)
     counts.to_csv(OUT / "pilot_counts.csv")
     a.round(5).to_csv(OUT / "pilot_h3_covid.csv", index=False)
     b.round(5).to_csv(OUT / "pilot_h2_payday.csv", index=False)
@@ -161,6 +201,9 @@ Intervals: 95% bootstrap over authors, {B} resamples. "real" = the interval does
 
 ## H3 COVID: change after Mar 13, 2020, compared with the same dates in 2019 (difference-in-differences inside each subreddit, averaged; only subreddits with both years)
 {fmt(a)}
+
+## H3b COVID: posting volume (posts per day), after Mar 13 vs before, 2020 compared with 2019
+{v.round(2).to_markdown(index=False)}
 
 ## H2 payday: end of month (days 25 to 31) minus mid-month (days 8 to 20), before lockdown, inside each subreddit, averaged
 {fmt(b)}

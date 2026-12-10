@@ -1,0 +1,155 @@
+"""Gentle Flag web app: backend.
+
+Run:  python phase2/app/backend/server.py      then open http://localhost:8000
+
+- POST /api/analyze      {"text": "..."}                     scores one piece of text
+- POST /api/analyze_url  {"url": "https://reddit.com/..."}   fetches a Reddit thread or subreddit, or a tweet, then scores every post/comment
+Serves the built React app (phase2/app/frontend/dist) at /.
+
+Reddit: Reddit blocks anonymous scripts, so the app uses Reddit's official API. Create a free "script" app at
+https://www.reddit.com/prefs/apps and set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET before starting the server.
+Twitter/X: uses Twitter's public oEmbed service (one tweet per link, no replies, no login).
+Usernames are never returned or stored. Nothing is saved to disk.
+"""
+import html
+import os
+import re
+import time
+from collections import Counter
+from pathlib import Path
+
+import httpx
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from scorer import score
+
+HERE = Path(__file__).parent
+DIST = HERE.parent / "frontend" / "dist"
+UA = "python:gentle-flag-research:0.3 (university research prototype)"
+MAX_ITEMS = 300
+app = FastAPI(title="Gentle Flag")
+_token = {"value": None, "expires": 0}
+
+
+class TextIn(BaseModel):
+    text: str
+
+
+class UrlIn(BaseModel):
+    url: str
+
+
+def summarize(items):
+    scored = [dict(it, **score(it["text"])) for it in items if len(it["text"].split()) >= 3]
+    stress = Counter(s["stress_level"] for s in scored)
+    comm = Counter(s["community"] or "no clear match" for s in scored)
+    return {
+        "total": len(scored),
+        "attention": sum(s["attention"] for s in scored),
+        "stress": {k: stress.get(k, 0) for k in ["high", "medium", "low"]},
+        "communities": dict(comm.most_common()),
+        "items": sorted(scored, key=lambda s: (not s["attention"], -s["crisis"], -s["stress"])),
+    }
+
+
+def clean(text):
+    text = html.unescape(text or "")
+    text = re.sub(r"https?://\S+|pic\.twitter\.com/\S+", "", text)
+    text = re.sub(r"(?<!\w)@\w+", "@user", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def reddit_token():
+    cid, secret = os.environ.get("REDDIT_CLIENT_ID"), os.environ.get("REDDIT_CLIENT_SECRET")
+    if not cid or not secret:
+        raise HTTPException(400, "Reddit links need a free Reddit API key. Create a 'script' app at reddit.com/prefs/apps, then start the server with REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET set. You can still paste the text instead.")
+    if _token["value"] and time.time() < _token["expires"]:
+        return _token["value"]
+    r = httpx.post("https://www.reddit.com/api/v1/access_token", auth=(cid, secret), data={"grant_type": "client_credentials"}, headers={"User-Agent": UA}, timeout=15)
+    if r.status_code != 200:
+        raise HTTPException(502, f"Reddit refused the API key (status {r.status_code}). Check REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET.")
+    j = r.json()
+    _token.update(value=j["access_token"], expires=time.time() + j.get("expires_in", 3600) - 60)
+    return _token["value"]
+
+
+def walk_comments(children, out):
+    for c in children:
+        if c.get("kind") != "t1":
+            continue
+        d = c["data"]
+        if d.get("body") and d["body"] not in ("[removed]", "[deleted]"):
+            out.append({"kind": "comment", "text": clean(d["body"])})
+        rep = d.get("replies")
+        if isinstance(rep, dict):
+            walk_comments(rep["data"]["children"], out)
+
+
+def fetch_reddit(url):
+    headers = {"Authorization": f"bearer {reddit_token()}", "User-Agent": UA}
+    m = re.search(r"/comments/([a-z0-9]+)", url)
+    items = []
+    if m:
+        r = httpx.get(f"https://oauth.reddit.com/comments/{m.group(1)}", params={"limit": 500, "depth": 8, "raw_json": 1}, headers=headers, timeout=20)
+        r.raise_for_status()
+        post, comments = r.json()
+        d = post["data"]["children"][0]["data"]
+        items.append({"kind": "post", "text": clean(d.get("title", "") + " " + d.get("selftext", ""))})
+        walk_comments(comments["data"]["children"], items)
+        source = f"r/{d.get('subreddit', '')} thread"
+    else:
+        s = re.search(r"/r/(\w+)", url)
+        if not s:
+            raise HTTPException(400, "That does not look like a Reddit thread or subreddit link.")
+        r = httpx.get(f"https://oauth.reddit.com/r/{s.group(1)}/new", params={"limit": 50, "raw_json": 1}, headers=headers, timeout=20)
+        r.raise_for_status()
+        for c in r.json()["data"]["children"]:
+            d = c["data"]
+            items.append({"kind": "post", "text": clean(d.get("title", "") + " " + d.get("selftext", ""))})
+        source = f"r/{s.group(1)}, newest 50 posts"
+    return source, items[:MAX_ITEMS]
+
+
+def fetch_tweet(url):
+    r = httpx.get("https://publish.twitter.com/oembed", params={"url": url, "omit_script": "true"}, timeout=15, follow_redirects=True)
+    if r.status_code != 200:
+        raise HTTPException(400, "Could not read that tweet. It may be private, deleted, or not a single-tweet link.")
+    p = re.search(r"<p[^>]*>(.*?)</p>", r.json().get("html", ""), re.S)
+    text = clean(re.sub(r"<[^>]+>", " ", p.group(1) if p else ""))
+    return "one tweet (Twitter/X shows replies only to logged-in users)", [{"kind": "tweet", "text": text}]
+
+
+@app.post("/api/analyze")
+def analyze(body: TextIn):
+    if not body.text.strip():
+        raise HTTPException(400, "Paste some text first.")
+    return {"source": "pasted text", **summarize([{"kind": "text", "text": body.text}])}
+
+
+@app.post("/api/analyze_url")
+def analyze_url(body: UrlIn):
+    u = body.url.strip()
+    if re.search(r"(reddit\.com|redd\.it)/", u):
+        source, items = fetch_reddit(u)
+    elif re.search(r"(twitter\.com|x\.com)/\w+/status/\d+", u):
+        source, items = fetch_tweet(u)
+    else:
+        raise HTTPException(400, "Paste a Reddit thread or subreddit link, or a single tweet link.")
+    if not items:
+        raise HTTPException(404, "Found no text at that link.")
+    return {"source": source, **summarize(items)}
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "reddit_key": bool(os.environ.get("REDDIT_CLIENT_ID"))}
+
+
+if DIST.exists():
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="app")
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))
