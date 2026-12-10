@@ -2,14 +2,34 @@
 
 A website for moderators and peer supporters, with three views: **Check posts**, **Moderator view** (a mockup mod queue with one-click support messages) and **How it works**. The models run in the browser, so checking text works even without the server; the server is only needed for tweet links. Paste a post, or a Reddit thread / subreddit / tweet link: every post and comment is checked by our three models, and the page shows how many may need attention, how stressed they read, which community they resemble, and the words behind each score.
 
-## Run it (laptop)
+## Run it on any laptop
+You need Python 3.9 or newer. You do not need Node, a GPU, an API key or an internet connection. The built website is already in the repo.
+
+Mac or Linux:
 ```
-cd reddit-mental-health-timing
-source .venv/bin/activate
-pip install fastapi uvicorn httpx          # once
-python phase2/app/backend/server.py
+git clone https://github.com/Abhinavxox/reddit-mental-health-timing.git
+cd reddit-mental-health-timing/phase2/app
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python backend/server.py
 ```
-Open http://localhost:8000
+
+Windows (Command Prompt):
+```
+git clone https://github.com/Abhinavxox/reddit-mental-health-timing.git
+cd reddit-mental-health-timing\phase2\app
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python backend\server.py
+```
+
+Then open http://localhost:8000 in a browser. Stop the server with Ctrl+C.
+
+If port 8000 is busy, run it on another one, for example `PORT=8011 python backend/server.py` (Windows: `set PORT=8011` first) and open that port instead.
+
+Quick test: click **Crisis post** and then **Check**. Or click **A small thread**. You can also paste the whole file `samples/sample_thread.json` into the box, which is what a real Reddit thread looks like (see below).
 
 ## Reddit without an API key
 Reddit blocks scripts that are not logged in, so the website cannot read a Reddit link by itself. Two ways that need no key:
@@ -36,4 +56,4 @@ npm run build        # or: npm run dev (with the backend running)
 ## Privacy and limits
 - Usernames are never returned or shown; nothing is stored.
 - Supportive replies ("please reach out, call 988") can be flagged, because they use the same words as crisis posts.
-- Not a diagnosis. Labels come from subreddits. The crisis model catches about 80% of SuicideWatch-style posts (93% precision on held-out authors) and can flag quotes or dark jokes. A human always decides.
+- Not a diagnosis. Labels come from subreddits. On held-out authors the flag catches about 90% of SuicideWatch-style posts with 87% precision (see `phase2/results/system_eval.md`), and it can flag quotes, dark jokes or worried friends. A human always decides.
