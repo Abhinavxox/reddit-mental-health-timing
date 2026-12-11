@@ -42,7 +42,7 @@ pip install -r requirements-roberta.txt
 huggingface-cli login                        # a free Hugging Face token; accept the terms at huggingface.co/mental/mental-roberta-base
 python ../tool/train_roberta_heads.py         # downloads the model once and trains the small classifier heads (a few minutes)
 ```
-Then start the server as usual, click **Load MentalRoBERTa** (about 10 seconds, it stays in memory until you click Unload or stop the server), and switch the Model to MentalRoBERTa. Every check now uses it. The weights stay in `~/.cache/huggingface`, so after a restart you only click Load again; nothing is downloaded.
+Then start the server as usual, click **Load MentalRoBERTa** (10 to 40 seconds, it stays in memory until you click Unload or stop the server), and switch the Model to MentalRoBERTa. Every check now uses it. The weights stay in `~/.cache/huggingface`, so after a restart you only click Load again; nothing is downloaded.
 
 How it works: MentalRoBERTa is used as a frozen encoder (each post becomes 768 numbers) with small logistic-regression heads trained on the same data and splits as the light models. The "why" words come from removing one word at a time and seeing how much the crisis score drops. Results: `phase2/results/roberta_heads.md`.
 

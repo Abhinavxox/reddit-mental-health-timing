@@ -1,105 +1,154 @@
-\documentclass[10pt]{article}
-\usepackage[margin=0.9in]{geometry}
+\documentclass[conference]{IEEEtran}
 \usepackage{graphicx,booktabs,tikz}
 \usepackage[hidelinks]{hyperref}
 \usetikzlibrary{positioning,arrows.meta}
-\setlength{\parskip}{3pt}
-\title{Gentle Flag: Helping Moderators Notice Mental-Health Posts That May Need Help}
-\author{Group 2: Abhinav Pandey, Thotagamuwage Sudesh Nimesha, Jaskamal,\\ Zohaib Jawaid, Xing (Jacky) Liao\\
-\small COMP 8790 Topics in Applied AI, Phase II technical report}
-\date{December 2026}
+% MentalRoBERTa numbers (filled from phase2/results/roberta_heads.md)
+\newcommand{\RBcom}{0.51}
+\newcommand{\RBstressFone}{0.80}
+\newcommand{\RBstressAUC}{0.88}
+\newcommand{\RBauc}{0.929}
+\newcommand{\RBrec}{0.79}
+\newcommand{\RBprec}{0.89}
+\newcommand{\RBfone}{0.84}
+\newcommand{\RBload}{7}
+
 \begin{document}
+\title{Gentle Flag: An Explainable Triage Assistant for Mental-Health Posts on Reddit, Built on What Timing Did Not Tell Us}
+
+\author{
+\IEEEauthorblockN{Abhinav Pandey}
+\IEEEauthorblockA{School of Computer Science\\University of Windsor\\Windsor, ON, Canada}
+\and
+\IEEEauthorblockN{Thotagamuwage Sudesh Nimesha}
+\IEEEauthorblockA{School of Computer Science\\University of Windsor\\Windsor, ON, Canada}
+\and
+\IEEEauthorblockN{Jaskamal}
+\IEEEauthorblockA{School of Computer Science\\University of Windsor\\Windsor, ON, Canada}
+\and
+\IEEEauthorblockN{Zohaib Jawaid}
+\IEEEauthorblockA{School of Computer Science\\University of Windsor\\Windsor, ON, Canada}
+\and
+\IEEEauthorblockN{Xing (Jacky) Liao}
+\IEEEauthorblockA{School of Computer Science\\University of Windsor\\Windsor, ON, Canada}
+}
+
 \maketitle
 
-\section{System objective and connection to Phase I}
-Mental-health communities on Reddit get hundreds of posts a day and have a few volunteer moderators. A post from someone in crisis can wait hours before a person reads it. Gentle Flag reads every post and comment in a community or thread, moves the ones that may need help to the top of the queue, and shows the words behind each flag. A moderator reads the post and decides. The tool never removes, bans or replies on its own.
+\begin{abstract}
+Phase I of this project found that posting time does not improve the classification of mental-health posts on Reddit, and that the text model does the work. In Phase II we explain why, test timing in a way that could detect an effect, and build Gentle Flag, a tool that helps volunteer moderators see posts that may need help first. Corrected to each person's local time and compared within person, posts written between midnight and 5 a.m.\ are about 6\% more negative, an effect invisible in UTC and too small to help a classifier. Our Reddit models do not transfer to Twitter (AUC 0.46 to 0.55). Gentle Flag therefore reads only the words. It combines three models we trained (community, stress and crisis language), shows the words behind every flag, and leaves every decision to a person. On 5,988 posts from unseen authors it catches 90\% of crisis-style posts against 52\% for a keyword list, at 0.84~ms per post on a laptop CPU. An optional MentalRoBERTa mode runs on the moderator's own laptop for comparison.
+\end{abstract}
 
-The design comes from four Phase I and Phase II findings.
-\begin{enumerate}\itemsep0pt
-\item \textbf{Posting time does not help.} In Phase I, adding hour, weekday and month gave at most $+0.005$ macro F1 for any of our three methods, and the anchor paper's $+0.015$ did not reproduce. Training on earlier posts and testing on later ones lost nothing measurable ($-0.001$).
-\item \textbf{Why it failed.} Our explainability work showed four problems with the Phase I setup: we predicted the subreddit rather than how a person feels, times were in UTC so ``hour'' mixed time zones, month leaked the label through a data-collection artefact, and the data had no authors. Time drove under 3\% of model decisions.
-\item \textbf{Timing tested properly gives a small effect.} With each person's local time estimated from their sleep gap and each person compared with themselves (608 people, 12,643 posts), posts between midnight and 5 a.m.\ are about 6\% more negative (VADER $+0.007$, 95\% CI 0.002 to 0.013). The effect disappears in UTC. Payday and weekends show nothing, and the COVID difference does not survive robustness checks. The effect is too small to help a classifier, so \textbf{Gentle Flag reads only the words.}
-\item \textbf{The text model matters most, and Reddit models do not transfer.} MentalRoBERTa reached about 0.68 macro F1, TF-IDF 0.64 and the BiLSTM 0.61. On a Twitter depression set our Reddit models scored AUC 0.46 to 0.55, close to guessing. So the tool is built and tested for Reddit only.
-\end{enumerate}
+\begin{IEEEkeywords}
+mental health, Reddit, content moderation, explainable AI, text classification, MentalRoBERTa
+\end{IEEEkeywords}
 
-\section{System design and architecture}
-Figure~\ref{fig:arch} shows the pipeline. The input can be one post, several posts separated by blank lines, a whole Reddit thread or subreddit page (the page's \texttt{.json}, pasted), or a tweet link. Text is cleaned: links are removed, usernames are replaced with \texttt{@user}, and a thread is split into its post and comments (up to 300). Three models score each item.
+\section{Objective and Connection to Phase I}
+Mental-health communities on Reddit receive hundreds of posts a day and have a few volunteer moderators, so a post from someone in crisis can wait hours before a person reads it. Gentle Flag reads every post and comment, moves the ones that may need help to the top, and shows why. It never removes, bans or replies on its own.
 
-\begin{figure}[h]\centering
-\begin{tikzpicture}[node distance=0.45cm and 0.5cm, b/.style={draw, rounded corners, align=center, font=\small, minimum height=0.9cm, text width=2.3cm}, m/.style={b, text width=2.6cm, minimum height=0.6cm}, >=Stealth]
-\node[b] (in) {Input\\post, thread, tweet};
-\node[b, right=of in] (cl) {Clean and split\\hide usernames};
-\node[m, right=of cl] (st) {Stress model};
-\node[m, above=0.2cm of st] (co) {Community model};
-\node[m, below=0.2cm of st] (cr) {Crisis model + keywords};
-\node[b, right=of st] (out) {Ranked queue\\with reasons};
-\node[b, below=0.6cm of out] (mod) {Moderator decides};
+Phase I reproduced the claim of Saeed and Ahmed~\cite{saeed} that adding posting time to a BiLSTM raises F1. Across TF-IDF with logistic regression, MentalRoBERTa~\cite{ji} and the BiLSTM, time features changed macro F1 by at most $+0.005$, and training on earlier posts and testing on later ones lost nothing measurable ($-0.001$). MentalRoBERTa was strongest (macro F1 0.68), then TF-IDF (0.64) and the BiLSTM (0.61). Our explainability analysis then showed why time could not help: we predicted the subreddit rather than how a person feels, timestamps were in UTC, month leaked the label through a collection artefact, and the data had no authors. Time drove under 3\% of model decisions.
+
+These findings led to three Phase II research questions:
+\begin{itemize}
+\item \textbf{RQ1.} When time is measured properly (local time, each person compared with themselves), does it change how distressed posts are?
+\item \textbf{RQ2.} Do models trained on Reddit work on Twitter?
+\item \textbf{RQ3.} Can small, explainable text models flag crisis-style posts well enough to support moderators, and what does each component add?
+\end{itemize}
+
+\section{Data}
+\textbf{Low et al.\ Reddit data}~\cite{low}: posts with authors from January to April of 2018, 2019 and 2020, from seven mental-health and five control communities (fitness, jokes, meditation, parenting, relationships). Used for RQ1 and to train the crisis model (r/SuicideWatch against the other twelve), split by author.
+\textbf{Dreaddit}~\cite{dreaddit}: posts labelled stressed or not by people, used for the stress model.
+\textbf{Kaggle mental-disorders Reddit data} (Phase I): six communities, used for the community model.
+\textbf{Twitter depression set}~\cite{twdep}: 20,000 tweets labelled at the user level, used for RQ2.
+
+\section{System Design and Architecture}
+Fig.~\ref{fig:arch} shows the pipeline. Input can be one post, several posts, a whole Reddit thread (its \texttt{.json} page, pasted) or a tweet link. Text is cleaned (links removed, usernames replaced) and split into posts and comments. Three models score each item:
+\begin{itemize}
+\item \textbf{Community model} (Phase I Method A, reused): TF-IDF unigrams and bigrams with logistic regression over six communities.
+\item \textbf{Stress model}: the same method trained on Dreaddit (F1 0.75).
+\item \textbf{Crisis model}: the same method, r/SuicideWatch against twelve communities, with the threshold set on validation authors to catch 80\% of SuicideWatch posts. A post is flagged if the model passes the threshold or the post contains one of ten explicit phrases.
+\end{itemize}
+Each model returns the words that raised its score most. Flagged posts are sorted first, then by crisis score and stress. A moderator view shows the same notes in a mock mod queue with a one-click, editable support message.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[node distance=0.25cm and 0.28cm, b/.style={draw, rounded corners, align=center, font=\scriptsize, minimum height=0.75cm, text width=1.35cm}, m/.style={b, text width=1.6cm, minimum height=0.45cm}, >=Stealth]
+\node[b] (in) {Post, thread or tweet};
+\node[b, right=of in] (cl) {Clean, split, hide names};
+\node[m, right=of cl] (st) {Stress};
+\node[m, above=0.12cm of st] (co) {Community};
+\node[m, below=0.12cm of st] (cr) {Crisis + keywords};
+\node[b, right=of st] (out) {Ranked queue, reasons};
+\node[b, below=0.45cm of out] (mod) {Moderator decides};
 \draw[->] (in) -- (cl); \draw[->] (cl) -- (co.west); \draw[->] (cl) -- (st); \draw[->] (cl) -- (cr.west);
 \draw[->] (co.east) -- (out); \draw[->] (st) -- (out); \draw[->] (cr.east) -- (out); \draw[->] (out) -- (mod);
 \end{tikzpicture}
-\caption{Gentle Flag pipeline. The same scorer runs in Python on the server and in JavaScript in the browser and extension.}\label{fig:arch}
+\caption{Gentle Flag pipeline. The same scorer runs in the browser, in the server and in the browser extension.}\label{fig:arch}
 \end{figure}
 
-\begin{itemize}\itemsep0pt
-\item \textbf{Community model} (Phase I Method A, reused): TF-IDF unigrams and bigrams with logistic regression over six mental-health subreddits. It says which community a post resembles, or ``no clear match'' below 0.4 probability.
-\item \textbf{Stress model}: the same model type trained on Dreaddit, where people labelled posts as stressed or not (0.75 F1). Output: low, medium or high stress.
-\item \textbf{Crisis-language model}: r/SuicideWatch posts against 12 other communities (six mental-health, six control such as fitness and parenting), from the Low et al.\ data, split by author so no person is in both training and test. The threshold was set on validation authors to catch 80\% of SuicideWatch posts. A post is flagged as \emph{may need attention} if the model is above the threshold or the post contains one of ten explicit phrases (for example ``kill myself'').
-\end{itemize}
-Each model also returns the five words or word pairs that pushed its score up most. These are shown next to every flag so the moderator can see why. Flagged posts are sorted first, then by crisis score, then by stress. The output page shows the counts, the community mix, and each post with its labels and reasons. A moderator view shows the same notes inside a mock mod queue, with a one-click, editable support message that includes the 988 crisis line.
-
 \section{Implementation}
-\textbf{Technologies.} Models are trained with scikit-learn and exported as JSON (terms, IDF weights, coefficients). The scorer is about 70 lines of plain Python and a matching JavaScript file; a test checks that both give the same scores as scikit-learn. The server is FastAPI and the website is React built with Vite. A Chrome extension adds the same notes directly on Reddit pages.
+Models are trained with scikit-learn and exported as JSON (terms, weights). A 70-line scorer exists in Python and JavaScript, and a test checks both match scikit-learn exactly. The website is React (Vite) and runs the models in the browser; it is deployed at \url{https://gentle-flag.vercel.app}. A FastAPI server reads tweets and Reddit threads, and a Chrome extension adds notes directly on Reddit pages.
 
-\textbf{Important decisions.}
-(1) \emph{Linear models instead of MentalRoBERTa.} MentalRoBERTa was 0.04 macro F1 better in Phase I, but needs a GPU and cannot run in a browser. Linear models run anywhere in under a millisecond, keep the text on the moderator's machine, and give word-level reasons for free.
-(2) \emph{No time features}, because of the findings in Section 1.
-(3) \emph{Author-level splits} for the crisis model, so the test measures new people, not familiar writing styles.
-(4) \emph{Recall before precision} for the flag: a missed crisis post costs more than a false alarm a moderator can dismiss in seconds.
-(5) \emph{Reddit without an API key.} Reddit blocks scripts that are not logged in, so users paste a thread's \texttt{.json} page; an API key can be added later.
-(6) \emph{No automatic action}, and no usernames stored or shown.
+\textbf{MentalRoBERTa mode.} The public MentalRoBERTa has no classifier, so we use it as a frozen encoder (mean of the last layer, 768 values per post) and train logistic-regression heads on the same data and splits (posts cut to 128 tokens, and smaller training sets so it runs on a laptop; the crisis head is tested on 2,000 of the same unseen-author posts). The weights stay on the laptop; the server loads them on request in about \RBload~s on the Apple GPU, the website and extension can switch to it, and the ``why'' words come from removing one word at a time.
 
-\section{Evaluation and results}
-\textbf{Setup.} We tested the attention flag on 5,988 posts from authors the crisis model never saw (about half from r/SuicideWatch). We compare it with a keyword-list baseline and remove parts to see what each one adds (script \texttt{phase2/eval\_system.py}).
+\textbf{Decisions.} (1) Small linear models by default: they run on any device in under a millisecond, keep text on the moderator's machine and explain themselves. (2) No time features, because of RQ1 and Phase I. (3) Author-level splits, so tests measure new people. (4) Recall before precision for the flag, because a missed crisis costs more than a false alarm a moderator dismisses in seconds. (5) No automatic actions and no usernames stored or shown.
 
-\begin{table}[h]\centering\small
+\section{Evaluation and Results}
+\textbf{RQ1: timing.} We estimated each person's time zone from their longest daily gap (608 people, 12,643 posts) and compared their midnight-to-5 a.m.\ posts with their own daytime posts, with 95\% bootstrap intervals over people. Night posts are about 6\% more negative (VADER~\cite{vader} $+0.007$, CI 0.002 to 0.013), peaking near 3 a.m.\ (Fig.~\ref{fig:night}). In UTC, or assuming everyone is on US Eastern time, the effect disappears. End of month and weekends show nothing, and the COVID-19 difference between mental-health and control communities ($+0.24$ negative emotion) vanishes with a 2018 baseline or when single control communities are dropped. Time is real but weak, so the tool uses only text.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{../figures/night_local_hour.png}
+\caption{RQ1: negative language by estimated local hour. The shaded band is midnight to 5 a.m.}\label{fig:night}
+\end{figure}
+
+\textbf{RQ2: Twitter.} Our Reddit models score close to guessing on tweets (Fig.~\ref{fig:tw}). A model trained on the tweets scores 0.87, but its top words are band names and topics, because labels belong to users, not tweets. Tweets are ten times shorter and use different words; a real cross-platform test needs tweets labelled one by one.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_twitter.png}
+\caption{RQ2: test AUC on 4,000 tweets. Reddit models do not transfer.}\label{fig:tw}
+\end{figure}
+
+\textbf{RQ3: the flag.} We tested on 5,988 posts from authors the crisis model never saw (about half SuicideWatch), against a keyword baseline and with parts removed (Table~\ref{tab:eval}, Fig.~\ref{fig:flags}).
+
+\begin{table}[t]\centering\footnotesize
+\caption{RQ3: baseline, ablation and MentalRoBERTa on unseen authors}\label{tab:eval}
 \begin{tabular}{lcccc}\toprule
-Flag rule & Recall & Precision & F1 & False alarm rate\\\midrule
+Flag rule & Recall & Prec. & F1 & False al.\\\midrule
 Keyword list only (baseline) & 0.52 & 0.88 & 0.65 & 7.5\%\\
-Stress model only (stress $\ge$ 0.7) & 0.36 & 0.67 & 0.47 & 18.0\%\\
+Stress model only & 0.36 & 0.67 & 0.47 & 18.0\%\\
 Crisis model only & 0.86 & 0.90 & 0.88 & 9.2\%\\
-\textbf{Keywords + crisis model (shipped)} & \textbf{0.90} & 0.87 & \textbf{0.88} & 13.3\%\\\bottomrule
+\textbf{Keywords + crisis (ours)} & \textbf{0.90} & 0.87 & \textbf{0.88} & 13.3\%\\
+MentalRoBERTa crisis head$^*$ & \RBrec & \RBprec & \RBfone & --\\\bottomrule
 \end{tabular}
-\caption{Baseline and ablation on held-out authors. Crisis model AUC 0.953, stress model AUC 0.670.}\label{tab:eval}
+
+\smallskip\raggedright\scriptsize $^*$Model only, no keyword list; 2,000-post subset of the same test authors.
 \end{table}
 
-\textbf{Interpretation.} The crisis model is the component that matters: it finds 34 more crisis-style posts per 100 than the keyword list at almost the same precision. Adding the keyword list raises recall from 0.86 to 0.90 at the cost of more false alarms (9.2\% to 13.3\%); we keep it because missing a crisis is the worse error. Stress alone is a poor flag, which shows that stress and crisis are different things. The stress and community models are still useful as context for the moderator, but they do not decide the flag.
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_flags.png}
+\caption{RQ3: recall and precision of each flag rule on unseen authors.}\label{fig:flags}
+\end{figure}
 
-\textbf{Successful cases.} Direct posts (``I wrote a note and I think tonight I end it'') score 0.99. Posts with no crisis phrase but clear hopelessness (``I keep thinking everyone would be better off without me'') are caught by the model even though the keyword list misses them. Everyday posts (a gym update, an exam question, a medication question) are not flagged.
+The crisis model is the component that matters: it finds 34 more crisis-style posts per 100 than keywords at similar precision (AUC 0.953). Adding keywords raises recall from 0.86 to 0.90 at the cost of more false alarms. Stress alone is a poor flag: stress and crisis are different things. With a frozen encoder, MentalRoBERTa is better at stress (F1 \RBstressFone\ against 0.75) but worse at crisis language (F1 \RBfone\ against 0.88, AUC \RBauc\ against 0.953) and at communities (macro F1 \RBcom\ against 0.64, with fewer training posts). Fine-tuning it would likely close the gap, as Phase I showed, but needs a GPU. So the small, explainable models stay the default and MentalRoBERTa is a second opinion on the moderator's laptop.
 
-\textbf{Failure cases.} False alarms come mostly from r/depression (116), r/mentalhealth (60), r/lonely (54) and r/BPD (49), where people write about the same feelings without being in crisis. Three patterns cause most errors: (a) \emph{kind replies and worried friends} (``Please talk to someone tonight, you are not alone'', ``My best friend is trying to kill himself'') use crisis words; (b) \emph{hopeful posts about past crises} (``As someone who suffers from suicidal ideation, I want to give you hope'' scored 0.94); (c) \emph{quiet crisis posts} with no strong words (``Tonight is rough and I'm really struggling'', 0.40) are missed. The model reads words, not who is speaking or about whom, which explains all three. Short tweets fail for a different reason: few known words.
+\textbf{Successful cases.} Direct posts (``I wrote a note and I think tonight I end it'') score 0.99, and hopeless posts without crisis phrases (``everyone would be better off without me'') are caught by the model when the keyword list misses them. Everyday posts are not flagged.
 
-\section{Limitations and responsible AI}
-\begin{itemize}\itemsep0pt
-\item \textbf{Not a diagnosis.} Labels come from which subreddit a post was in, not from clinicians. ``May need attention'' means ``resembles r/SuicideWatch posts''.
-\item \textbf{Reliability.} The test set is half crisis posts. In a real queue crisis posts are rarer; at 5\% prevalence the same flag would have a precision of about 0.26, so roughly three in four flags would be false alarms. This is acceptable only because a person reviews each one.
-\item \textbf{Fairness.} The training data is English Reddit from 2018 to 2020. People who write differently (other dialects, non-native English, slang) may be missed or flagged more. We have not measured this by group.
-\item \textbf{Privacy.} Text is scored on the moderator's own device or a local server. Usernames are hidden and nothing is saved.
-\item \textbf{Transparency.} Every flag shows the words behind it, so moderators can see when the model is reacting to a quote or a kind reply.
-\item \textbf{Safety and misuse.} The tool takes no action by itself and could not be used to auto-ban. It could be misused to profile users, which is why it shows no usernames and keeps no history. Crisis resources are on every page.
-\item \textbf{Generalisation.} It does not transfer to Twitter (AUC about 0.5) and has not been tested with real moderators.
-\end{itemize}
+\textbf{Failure cases.} False alarms come mostly from r/depression, r/mentalhealth, r/lonely and r/BPD. Three patterns cause most errors: kind replies and worried friends (``please talk to someone tonight'') use crisis words; hopeful posts about past crises score high; and quiet crisis posts with no strong words (``Tonight is rough and I'm really struggling'', 0.40) are missed. The model reads words, not who is speaking or about whom.
 
-\section{Resource considerations}
-\begin{itemize}\itemsep0pt
-\item \textbf{Inference:} 0.84 ms per post for all three models in plain Python on one laptop CPU core (5,988 posts in 5.1 s). The browser version is similar. No GPU.
-\item \textbf{Model size:} 2 MB in total (community 1.27 MB, stress 0.39 MB, crisis 0.39 MB), small enough to ship inside a browser extension.
-\item \textbf{Training:} each model trains in seconds to a few minutes on a laptop. For comparison, Phase I's MentalRoBERTa needed a Colab T4 GPU for each run.
-\item \textbf{Cost:} no paid API calls; the only dependency for running is Python with FastAPI.
-\item \textbf{Scalability:} scoring is linear in the number of posts and can handle a busy subreddit's daily volume in seconds. The limits are Reddit's API rules (a key is needed for automatic fetching) and the moderator's time to review false alarms.
-\end{itemize}
+\section{Limitations and Responsible AI}
+\textbf{Not a diagnosis:} labels come from communities, not clinicians. \textbf{Reliability:} the test set is half crisis posts; at 5\% prevalence precision would be about 0.26, acceptable only because a person reviews each flag. \textbf{Fairness:} training data is English Reddit from 2018 to 2020, so other dialects and slang may be missed or over-flagged; we have not measured this by group. \textbf{Privacy:} text is scored on the moderator's device or local server, usernames are hidden and nothing is stored. \textbf{Transparency:} every flag shows its words. \textbf{Misuse:} no automatic actions and no user history, so it cannot be used to auto-ban or profile. \textbf{Generalisation:} Reddit only, and not yet tested with real moderators.
+
+\section{Resource Considerations}
+The light models take 0.84~ms per post on one laptop CPU core (5,988 posts in 5.1~s), are 2~MB in total and train in minutes without a GPU; there are no API costs. MentalRoBERTa is 500~MB, needs about 1.5~GB of memory and \RBload~s to load, and runs on the Apple GPU; in Phase I it needed a Colab T4 for fine-tuning. Scoring scales linearly with the number of posts; the practical limits are Reddit's API rules and the moderator's time to review false alarms.
 
 \section{Conclusion}
-Phase I and our follow-up showed that timing is not useful for this task and that a text model does the work. Gentle Flag uses three small text models we trained, shows the reasons for each flag, and leaves every decision to a person. It catches 90\% of crisis-style posts from new authors, against 52\% for a keyword list. Its main weaknesses are kind replies and quiet crisis posts, and it should be tested with real moderators next.
+Timing is not useful for this task, and a text model does the work. Gentle Flag uses three small models we trained, explains every flag and leaves decisions to people. It catches 90\% of crisis-style posts from new authors against 52\% for keywords. Its main weaknesses are kind replies and quiet crisis posts; next steps are tweets labelled one by one and a pilot with volunteer moderators. Code: \url{https://github.com/Abhinavxox/reddit-mental-health-timing}.
 
-\noindent\small\textbf{Live demo:} \url{https://gentle-flag.vercel.app}. \textbf{Code and run steps:} \url{https://github.com/Abhinavxox/reddit-mental-health-timing} (folder \texttt{phase2}).
+\begin{thebibliography}{9}
+\bibitem{saeed} Q.~B. Saeed and I.~Ahmed, ``Early detection of mental health issues using social media posts,'' arXiv:2503.07653, 2025.
+\bibitem{ji} S.~Ji, T.~Zhang, L.~Ansari, J.~Fu, P.~Tiwari, and E.~Cambria, ``MentalBERT: Publicly available pretrained language models for mental healthcare,'' in \emph{Proc.\ LREC}, 2022.
+\bibitem{low} D.~M. Low, L.~Rumker, T.~Talkar, J.~Torous, G.~Cecchi, and S.~S. Ghosh, ``Natural language processing reveals vulnerable mental health support groups and heightened health anxiety on Reddit during COVID-19,'' \emph{J.\ Med.\ Internet Res.}, vol.~22, no.~10, e22635, 2020.
+\bibitem{dreaddit} E.~Turcan and K.~McKeown, ``Dreaddit: A Reddit dataset for stress analysis in social media,'' in \emph{Proc.\ LOUHI Workshop}, 2019.
+\bibitem{vader} C.~J. Hutto and E.~Gilbert, ``VADER: A parsimonious rule-based model for sentiment analysis of social media text,'' in \emph{Proc.\ ICWSM}, 2014.
+\bibitem{twdep} jingjietan, ``twitter-depression,'' Hugging Face dataset, \url{https://huggingface.co/datasets/jingjietan/twitter-depression}.
+\end{thebibliography}
+
 \end{document}

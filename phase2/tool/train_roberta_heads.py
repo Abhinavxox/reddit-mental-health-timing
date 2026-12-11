@@ -51,15 +51,15 @@ def crisis_split():
 
 
 def main():
-    enc = Encoder()
+    enc = Encoder(max_len=128)
     t0 = time.time()
     lines = ["# MentalRoBERTa mode: frozen encoder + logistic-regression heads", ""]
 
     # community
     labels, tr, va, te = load("kaggle", "random", 0)
     col = "text" if "text" in tr.columns else "post"
-    trs = tr.groupby("label", group_keys=False).apply(lambda d: d.sample(min(700, len(d)), random_state=0))
-    tes = te.sample(min(1500, len(te)), random_state=0)
+    trs = tr.groupby("label", group_keys=False).apply(lambda d: d.sample(min(300, len(d)), random_state=0))
+    tes = te.sample(min(600, len(te)), random_state=0)
     com = LogisticRegression(C=1, max_iter=3000).fit(enc.embed(trs[col].tolist()), trs.y)
     pc = com.predict(enc.embed(tes[col].tolist()))
     com_f1 = f1_score(tes.y, pc, average="macro")
@@ -76,11 +76,12 @@ def main():
 
     # crisis
     ctr, cva, cte = crisis_split()
-    ctr = ctr.sample(min(5000, len(ctr)), random_state=0)
-    cva = cva.sample(min(2000, len(cva)), random_state=0)
+    ctr = ctr.sample(min(2000, len(ctr)), random_state=0)
+    cva = cva.sample(min(800, len(cva)), random_state=0)
     cr = LogisticRegression(C=1, max_iter=3000).fit(enc.embed(ctr.post.tolist()), ctr.y)
     pv = cr.predict_proba(enc.embed(cva.post.tolist()))[:, 1]
     thr = float(np.quantile(pv[cva.y.values == 1], 0.2))  # catch 80% of SuicideWatch posts in validation, like the light model
+    cte = cte.sample(min(2000, len(cte)), random_state=0)  # subset of the held-out authors, to keep it fast on a laptop
     pt = cr.predict_proba(enc.embed(cte.post.tolist()))[:, 1]
     yt = cte.y.values
     lines.append(f"- Crisis (held-out authors, {len(cte)} posts): AUC {roc_auc_score(yt, pt):.3f}, recall {recall_score(yt, pt >= thr):.3f}, "

@@ -61,7 +61,7 @@
     const batch = queue.splice(0, 50);
     if (!batch.length) return;
     if (using === "roberta") {
-      const res = await chrome.runtime.sendMessage({ type: "score", texts: batch.map((x) => x.text) });
+      const res = await chrome.runtime.sendMessage({ type: "score", texts: batch.map((x) => x.text) }).catch(() => null);
       if (res && res.ok) { batch.forEach((x, i) => show(x.el, fromServer(res.results[i]))); }
       else { using = "light"; batch.forEach((x) => show(x.el, light(x.text))); }
     } else {

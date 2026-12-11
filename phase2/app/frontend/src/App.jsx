@@ -118,7 +118,7 @@ function Check({ ready }) {
         </div>
         {rb.server === false ? <span className="hint">MentalRoBERTa runs only on the local server.</span>
           : rb.loaded ? <button type="button" className="ghost" disabled={rb.busy} onClick={() => loadRoberta("unload")}>Unload</button>
-          : <button type="button" className="ghost" disabled={rb.busy || rb.server === null} onClick={() => loadRoberta("load")}>{rb.busy ? "Loading… (about 10 s)" : "Load MentalRoBERTa"}</button>}
+          : <button type="button" className="ghost" disabled={rb.busy || rb.server === null} onClick={() => loadRoberta("load")}>{rb.busy ? "Loading… (up to a minute)" : "Load MentalRoBERTa"}</button>}
         {rb.loaded && <span className="hint">In memory{rb.device ? " on " + rb.device : ""}</span>}
         {rb.note && <span className="hint">{rb.note}</span>}
       </div>

@@ -9,7 +9,7 @@ async function status() {
   if (s.roberta.loaded) return say(`MentalRoBERTa is loaded (${s.roberta.device}). Reload the Reddit page to apply.`);
   say('MentalRoBERTa is not loaded. <button id="load">Load it now</button>');
   $("load").onclick = async () => {
-    say("Loading… about 10 seconds");
+    say("Loading… up to a minute");
     const r = await chrome.runtime.sendMessage({ type: "load" });
     r && r.ok ? status() : say(r ? r.error : "Could not load it.");
   };

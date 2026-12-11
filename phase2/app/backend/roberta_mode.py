@@ -94,7 +94,7 @@ class RobertaMode:
         out = []
         for i, t in enumerate(texts):
             top = int(np.argmax(pc[i]))
-            attention = bool(phrases_list[i]) or pk[i] >= h["crisis_threshold"]
+            attention = bool(phrases_list[i]) or bool(pk[i] >= h["crisis_threshold"])
             out.append({
                 "community": h["labels"][top] if pc[i][top] >= 0.4 else None,
                 "community_prob": round(float(pc[i][top]), 3),
