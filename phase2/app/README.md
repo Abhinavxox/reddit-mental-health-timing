@@ -33,6 +33,19 @@ If port 8000 is busy, run it on another one, for example `PORT=8011 python backe
 
 Quick test: click **Crisis post** and then **Check**. Or click **A small thread**. You can also paste the whole file `samples/sample_thread.json` into the box, which is what a real Reddit thread looks like (see below).
 
+## MentalRoBERTa mode (local only, optional)
+The website has a **Model** switch: **Light** (the default, runs in the browser) or **MentalRoBERTa** (stronger text model, runs on the local server).
+
+One-time setup (about 500 MB, kept on the laptop after that):
+```
+pip install -r requirements-roberta.txt
+huggingface-cli login                        # a free Hugging Face token; accept the terms at huggingface.co/mental/mental-roberta-base
+python ../tool/train_roberta_heads.py         # downloads the model once and trains the small classifier heads (a few minutes)
+```
+Then start the server as usual, click **Load MentalRoBERTa** (about 10 seconds, it stays in memory until you click Unload or stop the server), and switch the Model to MentalRoBERTa. Every check now uses it. The weights stay in `~/.cache/huggingface`, so after a restart you only click Load again; nothing is downloaded.
+
+How it works: MentalRoBERTa is used as a frozen encoder (each post becomes 768 numbers) with small logistic-regression heads trained on the same data and splits as the light models. The "why" words come from removing one word at a time and seeing how much the crisis score drops. Results: `phase2/results/roberta_heads.md`.
+
 ## Reddit without an API key
 Reddit blocks scripts that are not logged in, so the website cannot read a Reddit link by itself. Two ways that need no key:
 1. **Paste the thread:** open the thread in your own browser, add `.json` to the end of the address (for example `https://www.reddit.com/r/Anxiety/comments/abc123/title/.json`), select all, copy, and paste it into the "Paste text" box. The app finds the post and every comment and checks them all (up to 300). A subreddit page with `.json` works too (its newest posts).

@@ -13,6 +13,8 @@ Usernames are never returned or stored. Nothing is saved to disk.
 """
 import html
 import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")  # avoids a torch + scikit-learn hang on macOS in MentalRoBERTa mode
 import re
 import time
 from collections import Counter
@@ -24,7 +26,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from scorer import score
+from scorer import CRISIS_PHRASES, score
 
 HERE = Path(__file__).parent
 DIST = HERE.parent / "frontend" / "dist"
@@ -36,14 +38,40 @@ _token = {"value": None, "expires": 0}
 
 class TextIn(BaseModel):
     text: str
+    model: str = "light"
 
 
 class UrlIn(BaseModel):
     url: str
+    model: str = "light"
 
 
-def summarize(items):
-    scored = [dict(it, **score(it["text"])) for it in items if len(it["text"].split()) >= 3]
+_roberta = None
+
+
+def roberta():
+    """MentalRoBERTa mode, created only when asked for, so the light app needs no torch."""
+    global _roberta
+    if _roberta is None:
+        try:
+            from roberta_mode import RobertaMode
+        except ImportError:
+            raise HTTPException(400, "MentalRoBERTa mode needs torch and transformers: pip install -r requirements-roberta.txt")
+        _roberta = RobertaMode()
+    return _roberta
+
+
+def summarize(items, model="light"):
+    items = [it for it in items if len(it["text"].split()) >= 3]
+    if model == "roberta":
+        rm = roberta()
+        if not rm.loaded:
+            raise HTTPException(400, "MentalRoBERTa is not loaded yet. Click Load model first.")
+        texts = [it["text"] for it in items]
+        res = rm.score_many(texts, [[p for p in CRISIS_PHRASES if p in t.lower()] for t in texts])
+        scored = [dict(it, **r) for it, r in zip(items, res)]
+    else:
+        scored = [dict(it, **score(it["text"]), model="light") for it in items]
     stress = Counter(s["stress_level"] for s in scored)
     comm = Counter(s["community"] or "no clear match" for s in scored)
     return {
@@ -51,6 +79,7 @@ def summarize(items):
         "attention": sum(s["attention"] for s in scored),
         "stress": {k: stress.get(k, 0) for k in ["high", "medium", "low"]},
         "communities": dict(comm.most_common()),
+        "model": model,
         "items": sorted(scored, key=lambda s: (not s["attention"], -s["crisis"], -s["stress"])),
     }
 
@@ -149,13 +178,13 @@ def analyze(body: TextIn):
         try:
             source, items = parse_reddit_json(raw)
             if items:
-                return {"source": source, **summarize(items)}
+                return {"source": source, **summarize(items, body.model)}
         except (ValueError, KeyError, IndexError, TypeError):
             raise HTTPException(400, "That looks like JSON but not a Reddit page. Open the Reddit thread, add .json to the end of the link, then copy the whole page.")
     parts = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()]
     if len(parts) > 1:
-        return {"source": f"{len(parts)} pasted posts (split at blank lines)", **summarize([{"kind": "post", "text": clean(p)} for p in parts[:MAX_ITEMS]])}
-    return {"source": "pasted text", **summarize([{"kind": "text", "text": clean(raw)}])}
+        return {"source": f"{len(parts)} pasted posts (split at blank lines)", **summarize([{"kind": "post", "text": clean(p)} for p in parts[:MAX_ITEMS]], body.model)}
+    return {"source": "pasted text", **summarize([{"kind": "text", "text": clean(raw)}], body.model)}
 
 
 @app.post("/api/analyze_url")
@@ -169,7 +198,54 @@ def analyze_url(body: UrlIn):
         raise HTTPException(400, "Paste a Reddit thread or subreddit link, or a single tweet link.")
     if not items:
         raise HTTPException(404, "Found no text at that link.")
-    return {"source": source, **summarize(items)}
+    return {"source": source, **summarize(items, body.model)}
+
+
+class BatchIn(BaseModel):
+    texts: list[str]
+    model: str = "light"
+
+
+@app.post("/api/score_batch")
+def score_batch(body: BatchIn):
+    """Scores texts in the given order (used by the browser extension). Too-short texts get null."""
+    texts = [clean(t) for t in body.texts[:MAX_ITEMS]]
+    ok = [i for i, t in enumerate(texts) if len(t.split()) >= 3]
+    out = [None] * len(texts)
+    if body.model == "roberta":
+        rm = roberta()
+        if not rm.loaded:
+            raise HTTPException(400, "MentalRoBERTa is not loaded. Open the website and click Load MentalRoBERTa.")
+        res = rm.score_many([texts[i] for i in ok], [[p for p in CRISIS_PHRASES if p in texts[i].lower()] for i in ok])
+    else:
+        res = [dict(score(texts[i]), model="light") for i in ok]
+    for i, r in zip(ok, res):
+        out[i] = r
+    return {"model": body.model, "results": out}
+
+
+@app.get("/api/models")
+def models():
+    try:
+        rm = roberta().status()
+    except HTTPException as e:
+        rm = {"loaded": False, "heads_ready": False, "error": e.detail}
+    return {"light": {"loaded": True}, "roberta": rm}
+
+
+@app.post("/api/models/roberta/load")
+def load_roberta():
+    try:
+        return roberta().load()
+    except FileNotFoundError as e:
+        raise HTTPException(400, str(e))
+    except OSError as e:
+        raise HTTPException(400, f"Could not load MentalRoBERTa from this laptop: {e}. Log in with huggingface-cli and accept the model terms once.")
+
+
+@app.post("/api/models/roberta/unload")
+def unload_roberta():
+    return roberta().unload()
 
 
 @app.get("/api/health")

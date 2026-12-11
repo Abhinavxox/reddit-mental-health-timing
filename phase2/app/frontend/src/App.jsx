@@ -53,12 +53,44 @@ function Check({ ready }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [onlyFlagged, setOnlyFlagged] = useState(false);
+  const [engine, setEngine] = useState("light");
+  const [rb, setRb] = useState({ server: null, loaded: false, busy: false, note: "" });
+
+  async function refreshModels() {
+    const r = await fetch("/api/models").catch(() => null);
+    if (!r || !r.ok) { setRb((x) => ({ ...x, server: false })); return; }
+    const j = await r.json();
+    setRb((x) => ({ ...x, server: true, loaded: j.roberta.loaded, device: j.roberta.device, heads: j.roberta.heads_ready, error: j.roberta.error }));
+  }
+  useEffect(() => { refreshModels(); }, []);
+
+  async function loadRoberta(action) {
+    setRb((x) => ({ ...x, busy: true, note: "" }));
+    const r = await fetch("/api/models/roberta/" + action, { method: "POST" }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok) setRb((x) => ({ ...x, busy: false, note: j.detail || "The local server is not running." }));
+    else {
+      setRb((x) => ({ ...x, busy: false, loaded: j.loaded, device: j.device, note: j.loaded ? `Loaded in ${j.load_seconds} s` : "Unloaded" }));
+      if (!j.loaded) setEngine("light");
+    }
+  }
+
+  async function serverAnalyze(path, body) {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    if (!r) throw new Error("The Gentle Flag server is not running (python phase2/app/backend/server.py).");
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || "Something went wrong.");
+    return j;
+  }
 
   async function run(e) {
     e && e.preventDefault();
     setErr(""); setBusy(true);
     try {
-      if (mode === "text") {
+      if (engine === "roberta") {
+        if (mode === "text" && !text.trim()) throw new Error("Type or paste a post first.");
+        setRes(mode === "text" ? await serverAnalyze("/api/analyze", { text, model: "roberta" }) : await serverAnalyze("/api/analyze_url", { url, model: "roberta" }));
+      } else if (mode === "text") {
         if (!text.trim()) throw new Error("Type or paste a post first.");
         const { source, items } = itemsFrom(text);
         setRes({ source, ...summarize(items) });
@@ -78,6 +110,18 @@ function Check({ ready }) {
 
   return (
     <>
+      <div className="card modelbar">
+        <span className="muted">Model:</span>
+        <div className="seg" role="tablist" aria-label="Model">
+          <button type="button" className={engine === "light" ? "on" : ""} onClick={() => { setEngine("light"); setRes(null); }}>Light (in browser)</button>
+          <button type="button" className={engine === "roberta" ? "on" : ""} disabled={!rb.loaded} title={rb.loaded ? "" : "Load MentalRoBERTa first"} onClick={() => { setEngine("roberta"); setRes(null); }}>MentalRoBERTa</button>
+        </div>
+        {rb.server === false ? <span className="hint">MentalRoBERTa runs only on the local server.</span>
+          : rb.loaded ? <button type="button" className="ghost" disabled={rb.busy} onClick={() => loadRoberta("unload")}>Unload</button>
+          : <button type="button" className="ghost" disabled={rb.busy || rb.server === null} onClick={() => loadRoberta("load")}>{rb.busy ? "Loading… (about 10 s)" : "Load MentalRoBERTa"}</button>}
+        {rb.loaded && <span className="hint">In memory{rb.device ? " on " + rb.device : ""}</span>}
+        {rb.note && <span className="hint">{rb.note}</span>}
+      </div>
       <form className="card composer" onSubmit={run}>
         <div className="seg" role="tablist" aria-label="Input type">
           <button type="button" role="tab" aria-selected={mode === "text"} className={mode === "text" ? "on" : ""} onClick={() => setMode("text")}>Paste text</button>
@@ -105,7 +149,7 @@ function Check({ ready }) {
       {res && (
         <section className="results">
           <div className="stats">
-            <div className="stat"><b>{res.total}</b><span>checked · {res.source}</span></div>
+            <div className="stat"><b>{res.total}</b><span>checked · {res.source}{res.model === "roberta" ? " · MentalRoBERTa" : ""}</span></div>
             <div className={"stat" + (res.attention ? " warn" : "")}><b>{res.attention}</b><span>may need attention</span></div>
             <div className="stat"><b>{res.stress.high + res.stress.medium}</b><span>medium or high stress</span></div>
           </div>

@@ -11,7 +11,9 @@ small { color: #6C7A89; }
 </style></head>
 <body>
 <b>Gentle Flag</b> <small>research prototype</small>
-<p><small>Paste a post. The model runs on this computer only. It shows which community the post resembles, not a diagnosis.</small></p>
+<p><small>Paste a post, or open Reddit. Both models run on this computer only. It shows which community the post resembles, not a diagnosis.</small></p>
+<div class="row"><span>Model</span><select id="engine"><option value="light">Light (in browser)</option><option value="roberta">MentalRoBERTa (this laptop)</option></select></div>
+<p id="status"><small></small></p>
 <textarea id="t" placeholder="Paste a post here"></textarea>
 <button id="go">Check</button>
 <div id="out"></div>
