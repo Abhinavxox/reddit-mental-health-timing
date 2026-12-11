@@ -4,7 +4,7 @@ Marks Reddit posts that may need a moderator's attention, and shows *why*. Built
 
 What it does
 - On reddit.com, adds a small badge to each post: which community the post resembles, how sure the model is, and the words that drove it.
-- It also shows a **stress level** (model trained on Dreaddit, human stress labels) and checks for **crisis-like language** with a second model (trained to recognise r/SuicideWatch-style posts, tested on held-out authors: catches 80% at 93% precision, AUC 0.95). If that model or an explicit crisis phrase fires, the badge turns orange, shows the words that triggered it, and links to 988 crisis resources (Canada and US).
+- It also shows a **stress level** (model trained on Dreaddit, human stress labels) and checks for **crisis-like language** with a second model (trained to recognise r/SuicideWatch-style posts, tested on held-out authors: with the keyword list, catches about 90% at 87% precision, AUC 0.95). If that model or an explicit crisis phrase fires, the badge turns orange, shows the words that triggered it, and links to 988 crisis resources (Canada and US).
 - The popup (click the extension icon) lets you paste any text and see the scores for all six communities.
 
 What it does not do
@@ -26,6 +26,6 @@ Files
 Known limits (shown to users)
 - Labels are communities, not diagnoses.
 - mentalillness posts are often taken for depression (Phase I error analysis).
-- The crisis model learned from which community a post was in, not from expert risk ratings. It misses 1 in 5 SuicideWatch-style posts and can flag quotes or dark jokes. A human always decides.
+- The crisis model learned from which community a post was in, not from expert risk ratings. It misses about 1 in 10 SuicideWatch-style posts and can flag quotes or dark jokes. A human always decides.
 - The stress model is weak (Dreaddit test F1 0.75).
 - Reddit changes its page layout often; the badge finder may need updating.
