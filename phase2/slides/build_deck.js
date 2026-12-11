@@ -100,11 +100,11 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     ["Community model (Phase I Method A)", "TF-IDF + logistic regression, 6 mental-health subreddits", "Which community a post resembles"],
     ["Stress model", "Dreaddit, posts labelled by people", "Low, medium or high stress"],
     ["Crisis-language model", "r/SuicideWatch vs 12 other communities, split by author", "May need attention"],
-    [{ text: "MentalRoBERTa (optional, on the laptop)", options: { italic: true } }, "Frozen MentalRoBERTa + the same data", "Second opinion for all three"],
+    [{ text: "MentalRoBERTa (optional, on the laptop)", options: { italic: true } }, "Same MentalRoBERTa as Phase I + the same data", "Second opinion for all three"],
   ], { colW: [2.8, 3.8, 2.4], fontSize: 12 });
   bullets(s, [
     "Default models are TF-IDF + logistic regression: run in the browser, no GPU, show the words behind each score",
-    "MentalRoBERTa: click Load (about 13 s) and switch. Better at stress (0.80 vs 0.75), weaker at crisis (0.84 vs 0.88)",
+    "MentalRoBERTa runs only on the laptop (500 MB, needs a GPU), so TF-IDF is the default everywhere else",
     "No time features, because Phase II showed they do not help",
   ], { y: 3.55, h: 1.7, fontSize: 13 });
 }
@@ -154,9 +154,9 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     ["Stress model only", "0.36", "0.67", "0.47", "18.0%"],
     ["Crisis model only", "0.86", "0.90", "0.88", "9.2%"],
     [{ text: "Keywords + crisis model (ours)", options: { bold: true } }, { text: "0.90", options: { bold: true } }, "0.87", { text: "0.88", options: { bold: true } }, "13.3%"],
-    [{ text: "MentalRoBERTa crisis, frozen*", options: { italic: true } }, "0.79", "0.89", "0.84", "-"],
+    [{ text: "MentalRoBERTa crisis*", options: { italic: true } }, "0.79", "0.89", "0.84", "-"],
   ], { colW: [3.6, 1.3, 1.3, 1.3, 1.5], fontSize: 12 });
-  s.addText("* Model only, 2,000 of the same test posts. Fine-tuned, MentalRoBERTa was our best model in Phase I.", { x: 0.5, y: 3.15, w: 9, h: 0.3, fontSize: 10, italic: true, color: GREY, margin: 0 });
+  s.addText("* Model only, 2,000 of the same test posts. Close to ours on crisis and better at stress (0.80 vs 0.75), but it only runs on the laptop.", { x: 0.5, y: 3.15, w: 9, h: 0.3, fontSize: 10, italic: true, color: GREY, margin: 0 });
   bullets(s, [
     "The crisis model finds 34 more crisis posts out of every 100 than keywords alone",
     "Adding keywords catches a few more (0.86 to 0.90) but adds false alarms: a trade-off we chose because missing a crisis is worse",

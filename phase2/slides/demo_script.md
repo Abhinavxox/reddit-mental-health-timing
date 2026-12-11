@@ -23,7 +23,7 @@ Fri Dec 11, 11:30, Ouellette 300. About 10 minutes. Slides: `phase2/slides/Phase
 
 **Slide 4 (Sudesh).** "So we tested timing properly: each person's local time, each person compared with themselves. Late-night posts are about 6% more negative, which you only see in local time. Payday and weekends show nothing, COVID is not robust, and the models do not transfer to Twitter. The effect is too small to help, so our tool reads only the words."
 
-**Slides 5 to 7 (Abhinav).** "Moderators get hundreds of posts a day. Gentle Flag puts the ones that may need help first and shows the words behind each flag. A person always decides. Inside are three models we trained: the community model from Phase I, a stress model, and a crisis model tested on new authors. We also added MentalRoBERTa as an optional second model on the laptop: better at stress, weaker at crisis when frozen, so the light models stay the default. The pipeline: input, clean, three models, ranked queue, moderator."
+**Slides 5 to 7 (Abhinav).** "Moderators get hundreds of posts a day. Gentle Flag puts the ones that may need help first and shows the words behind each flag. A person always decides. Inside are three models we trained: the community model from Phase I, a stress model, and a crisis model tested on new authors. We also built in MentalRoBERTa, the same model as Phase I. It is 500 MB and needs a GPU, so it runs only on the laptop as a second opinion; the light models are the default because they run anywhere, even in the browser. The pipeline: input, clean, three models, ranked queue, moderator."
 
 **Slide 8, demo (Abhinav).**
 
@@ -44,7 +44,7 @@ Fri Dec 11, 11:30, Ouellette 300. About 10 minutes. Slides: `phase2/slides/Phase
 - Everyone: update your log in `logs/` and read the report once.
 
 ## Likely questions (anyone can answer)
-- **Why not MentalRoBERTa as the main model?** Fine-tuned it was best in Phase I (0.68 vs 0.64), but that needs a GPU. Frozen on the laptop it beats TF-IDF on stress (0.80 vs 0.75) but not on crisis (0.84 vs 0.88). TF-IDF runs anywhere and shows its words.
+- **Why not MentalRoBERTa as the main model?** It is 500 MB and needs a GPU, so it cannot run in a browser, a website or an extension. In the tool it is close to TF-IDF on crisis (0.84 vs 0.88) and better on stress (0.80 vs 0.75). TF-IDF runs anywhere, privately, in under 1 ms, and shows its words, so it is the default and MentalRoBERTa is the laptop option.
 - **Is logistic regression really AI?** We trained three models on labelled data, tested on new authors and compared with a baseline. No outside AI API.
 - **In a real queue?** Crisis posts are rarer, so most flags would be false alarms. A person checks each one in seconds.
 - **Why no time features?** Phase I showed they add nothing; the late-night effect is too small.

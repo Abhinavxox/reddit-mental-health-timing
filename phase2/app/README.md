@@ -44,7 +44,7 @@ python ../tool/train_roberta_heads.py         # downloads the model once and tra
 ```
 Then start the server as usual, click **Load MentalRoBERTa** (10 to 40 seconds, it stays in memory until you click Unload or stop the server), and switch the Model to MentalRoBERTa. Every check now uses it. The weights stay in `~/.cache/huggingface`, so after a restart you only click Load again; nothing is downloaded.
 
-How it works: MentalRoBERTa is used as a frozen encoder (each post becomes 768 numbers) with small logistic-regression heads trained on the same data and splits as the light models. The "why" words come from removing one word at a time and seeing how much the crisis score drops. Results: `phase2/results/roberta_heads.md`.
+How it works: MentalRoBERTa turns each post into 768 numbers with small logistic-regression heads trained on the same data and splits as the light models. The "why" words come from removing one word at a time and seeing how much the crisis score drops. Results: `phase2/results/roberta_heads.md`.
 
 ## Reddit without an API key
 Reddit blocks scripts that are not logged in, so the website cannot read a Reddit link by itself. Two ways that need no key:
