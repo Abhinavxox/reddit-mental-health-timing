@@ -4,7 +4,7 @@ Fri Dec 11, 11:30, Ouellette 300. About 10 minutes. Slides: `phase2/slides/Phase
 
 | Slides | Topic | Who | Time |
 |---|---|---|---|
-| 1 | Title, team | Abhinav | 0:20 |
+| 1 | Title, team | Zohaib | 0:20 |
 | 2 to 3 | Phase I findings and why timing failed | Jacky | 1:30 |
 | 4 | Timing tested properly | Sudesh | 1:00 |
 | 5 to 7 | The problem, the AI inside, architecture | Abhinav | 2:00 |
@@ -15,7 +15,7 @@ Fri Dec 11, 11:30, Ouellette 300. About 10 minutes. Slides: `phase2/slides/Phase
 
 ## What to say (short, in your own words)
 
-**Slide 1 (Abhinav).** "We are Group 2. In Phase I we asked if posting time helps detect mental-health posts. Today we show what we built from that."
+**Slide 1 (Zohaib).** "We are Group 2. In Phase I we asked if posting time helps detect mental-health posts. Today we show what we built from that."
 
 **Slide 2 (Jacky).** "Phase I: time added at most 0.005 F1, the paper's gain did not reproduce, and the text model does the real work. MentalRoBERTa was best at 0.68."
 
