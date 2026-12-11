@@ -205,4 +205,8 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
   s.addText("In crisis? Call or text 988 (Canada and US)", { x: 0.6, y: 4.6, w: 8.8, h: 0.35, fontSize: 12, bold: true, color: TEAL, margin: 0 });
 }
 
+// Who presents each slide (shown in speaker notes)
+const WHO = ["Zohaib", "Jacky", "Jacky", "Sudesh", "Abhinav", "Abhinav", "Abhinav", "Abhinav", "Sudesh", "Jaskamal", "Zohaib", "Zohaib"];
+pres.slides.forEach((s, i) => s.addNotes("Presenter: " + WHO[i] + ". Lines in demo_script.pdf."));
+
 pres.writeFile({ fileName: path.join(__dirname, "Phase2_Gentle_Flag.pptx") }).then(f => console.log("wrote", f));
