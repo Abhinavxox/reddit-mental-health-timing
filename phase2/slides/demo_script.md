@@ -1,45 +1,48 @@
-# Phase II presentation: demo script (Fri Dec 11, 11:30, Ouellette 300)
+# Phase II presentation: who says what
 
-## Before class (on the demo laptop)
-Easiest: open https://gentle-flag.vercel.app. Everything in the demo below works there. Run it locally as a backup:
+Fri Dec 11, 11:30, Ouellette 300. About 10 minutes. Slides: `phase2/slides/Phase2_Gentle_Flag.pptx`. Live app: https://gentle-flag.vercel.app
 
-1. `git pull`
-2. Start the app (steps in `phase2/app/README.md`):
-   ```
-   cd phase2/app
-   source venv/bin/activate      # first time: python3 -m venv venv, then pip install -r requirements.txt
-   python backend/server.py
-   ```
-3. Open http://localhost:8000 and click **Crisis post**, then **Check**. If you see "1 may need attention", it works.
-4. Have `phase2/app/samples/sample_thread.json` open in a text editor, ready to copy.
-5. Have `phase2/demo/Gentle_Flag_demo.mp4` open as a backup.
-6. The app needs no internet. Only tweet links do.
+| Slides | Topic | Who | Time |
+|---|---|---|---|
+| 1 | Title, team | Abhinav | 0:20 |
+| 2 to 3 | Phase I findings and why timing failed | Jacky | 1:30 |
+| 4 | Timing tested properly | Sudesh | 1:00 |
+| 5 to 7 | The problem, the AI inside, architecture | Abhinav | 2:00 |
+| 8 | Live demo | Abhinav | 2:00 |
+| 9 | Baseline and ablation | Sudesh | 1:00 |
+| 10 | Where it fails, risks | Jaskamal | 1:00 |
+| 11 to 12 | Cost, next steps, questions | Zohaib | 1:00 |
 
-## Slides and who presents (about 10 minutes)
-| Slides | Topic | Who |
-|---|---|---|
-| 1 to 3 | Phase I findings and limits (why timing failed) | Abhinav, with Jacky on the explainability part |
-| 4 | Timing tested properly: the late-night result | Sudesh |
-| 5 to 6 | What Gentle Flag does, the AI inside | Abhinav |
-| 7 | Architecture | Abhinav |
-| 8 | Live demo | Zohaib (Abhinav as backup) |
-| 9 | Baseline and ablation | Sudesh |
-| 10 to 11 | Failures, risks, cost | Jacky (Xing), Jaskamal |
+## What to say (short, in your own words)
 
-Change the names to whatever the group agrees.
+**Slide 1 (Abhinav).** "We are Group 2. In Phase I we asked if posting time helps detect mental-health posts. Today we show what we built from that."
 
-## The live demo (2 minutes)
-1. **One post.** Click **Crisis post**, then **Check**. Say: "It is flagged. Below the post are the words that caused it, so the moderator can see why."
-2. **A whole thread.** Paste the contents of `sample_thread.json`, then **Check**. Say: "This is what a Reddit thread looks like when you add .json to its link. It checked six posts and comments and put the one that needs help first."
-3. **A failure, shown on purpose.** Click **A small thread**, then **Check**. Point at "You matter. Please talk to someone tonight". Say: "This kind reply is flagged too, because it uses the same words. This is our main type of false alarm, and it is why a person always decides."
-4. **Moderator view.** Click **Moderator view**. Say: "This is how it would look inside a mod queue: the posts that may need help come first, and one click opens an editable message with the 988 line."
+**Slide 2 (Jacky).** "Phase I: time added at most 0.005 F1, the paper's gain did not reproduce, and the text model does the real work. MentalRoBERTa was best at 0.68."
 
-If something breaks, play the video.
+**Slide 3 (Jacky).** "Why timing failed: we predicted the subreddit, not how people feel; times were UTC so hours mixed time zones; month leaked the label; and there were no authors. My explainability check showed time drives under 3% of decisions."
 
-## Likely questions
-- **Why not use MentalRoBERTa?** It was only 0.04 F1 better and needs a GPU. The linear models run in the browser in under 1 ms, keep the text on the moderator's machine, and show their words.
-- **Where is the AI if it is "just logistic regression"?** We trained three models ourselves, on labelled data, tested them on new authors, and compared them with a keyword baseline. No outside AI API is used.
-- **How good is it?** On new authors it catches 90% of crisis-style posts (keywords alone: 52%), with 87% precision on a half-and-half test set.
-- **What happens in a real queue?** Crisis posts are rarer, so most flags would be false alarms (about 3 in 4 at 5% prevalence). It is acceptable because a person checks each one in seconds.
-- **Why no time features?** Phase I showed they add nothing. In Phase II the only real effect was late-night posts being about 6% more negative, which is too small to help.
-- **Does it work on Twitter?** No (AUC about 0.5). It would need tweets labelled one by one.
+**Slide 4 (Sudesh).** "So we tested timing properly: each person's local time, each person compared with themselves. Late-night posts are about 6% more negative, which you only see in local time. Payday and weekends show nothing, COVID is not robust, and the models do not transfer to Twitter. The effect is too small to help, so our tool reads only the words."
+
+**Slides 5 to 7 (Abhinav).** "Moderators get hundreds of posts a day. Gentle Flag puts the ones that may need help first and shows the words behind each flag. A person always decides. Inside are three models we trained: the community model from Phase I, a stress model, and a crisis model tested on new authors. The pipeline: input, clean, three models, ranked queue, moderator."
+
+**Slide 8, demo (Abhinav).**
+1. Click **Crisis post**, then **Check**: "Flagged, and here is why."
+2. Paste `sample_thread.json`, then **Check**: "A whole Reddit thread, the post that needs help is first."
+3. Click **A small thread**, then **Check**, and point at the kind reply: "This gets flagged too. That is our main false alarm, and why a person decides."
+4. Open **Moderator view**: "How it looks in a mod queue, with a one-click support message."
+
+**Slide 9 (Sudesh).** "On posts from new authors, our flag catches 90% of crisis posts. A keyword list catches 52%. The crisis model is the part that matters. Stress alone is a poor flag."
+
+**Slide 10 (Jaskamal).** "It fails on kind replies, worried friends and quiet posts with no crisis words. It is not a diagnosis. It runs on the moderator's device, hides usernames, shows its reasons and never acts on its own."
+
+**Slides 11 to 12 (Zohaib).** "It takes under 1 ms per post, the models are 2 MB, there is no GPU and no API cost. Next: label tweets one by one, and test it with real moderators. Thank you, questions?"
+
+## Before class
+- Abhinav: open https://gentle-flag.vercel.app on the class computer, with the slides. Backup: local server, and the video `phase2/demo/Gentle_Flag_demo.mp4`.
+- Everyone: update your log in `logs/` and read the report once.
+
+## Likely questions (anyone can answer)
+- **Why not MentalRoBERTa?** Only 0.04 F1 better and needs a GPU. Our models run in the browser in under 1 ms and show their words.
+- **Is logistic regression really AI?** We trained three models on labelled data, tested on new authors and compared with a baseline. No outside AI API.
+- **In a real queue?** Crisis posts are rarer, so most flags would be false alarms. A person checks each one in seconds.
+- **Why no time features?** Phase I showed they add nothing; the late-night effect is too small.
