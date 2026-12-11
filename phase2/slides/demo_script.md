@@ -26,6 +26,7 @@ Fri Dec 11, 11:30, Ouellette 300. About 10 minutes. Slides: `phase2/slides/Phase
 **Slides 5 to 7 (Abhinav).** "Moderators get hundreds of posts a day. Gentle Flag puts the ones that may need help first and shows the words behind each flag. A person always decides. Inside are three models we trained: the community model from Phase I, a stress model, and a crisis model tested on new authors. The pipeline: input, clean, three models, ranked queue, moderator."
 
 **Slide 8, demo (Abhinav).**
+
 1. Click **Crisis post**, then **Check**: "Flagged, and here is why."
 2. Paste `sample_thread.json`, then **Check**: "A whole Reddit thread, the post that needs help is first."
 3. Click **A small thread**, then **Check**, and point at the kind reply: "This gets flagged too. That is our main false alarm, and why a person decides."
