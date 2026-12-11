@@ -100,12 +100,13 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     ["Community model (Phase I Method A)", "TF-IDF + logistic regression, 6 mental-health subreddits", "Which community a post resembles"],
     ["Stress model", "Dreaddit, posts labelled by people", "Low, medium or high stress"],
     ["Crisis-language model", "r/SuicideWatch vs 12 other communities, split by author", "May need attention"],
-  ], { colW: [2.8, 3.8, 2.4], fontSize: 13 });
+    [{ text: "MentalRoBERTa (optional, on the laptop)", options: { italic: true } }, "Frozen MentalRoBERTa + the same data", "Second opinion for all three"],
+  ], { colW: [2.8, 3.8, 2.4], fontSize: 12 });
   bullets(s, [
-    "Each model also returns the words that pushed its score up (the explanation)",
-    "Small linear models: they run in the browser and on any laptop, with no GPU",
+    "Default models are TF-IDF + logistic regression: run in the browser, no GPU, show the words behind each score",
+    "MentalRoBERTa: click Load (about 13 s) and switch. Better at stress (0.80 vs 0.75), weaker at crisis (0.84 vs 0.88)",
     "No time features, because Phase II showed they do not help",
-  ], { y: 3.35, h: 1.8, fontSize: 14 });
+  ], { y: 3.55, h: 1.7, fontSize: 13 });
 }
 
 // 7 Architecture
@@ -139,6 +140,7 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     { text: "2. Models score every post", options: { breakLine: true } },
     { text: "3. Flagged posts go first, with the reasons", options: { breakLine: true } },
     { text: "4. Moderator view: sorted queue", options: { breakLine: true } },
+    { text: "5. Switch to MentalRoBERTa (laptop)", options: { breakLine: true } },
     { text: "gentle-flag.vercel.app", options: { bold: true, color: TEAL } },
   ], { x: 8.0, y: 1.2, w: 1.8, h: 3.5, fontSize: 12, color: NAVY, valign: "top", paraSpaceAfter: 10, margin: 0 });
 }
@@ -152,12 +154,14 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     ["Stress model only", "0.36", "0.67", "0.47", "18.0%"],
     ["Crisis model only", "0.86", "0.90", "0.88", "9.2%"],
     [{ text: "Keywords + crisis model (ours)", options: { bold: true } }, { text: "0.90", options: { bold: true } }, "0.87", { text: "0.88", options: { bold: true } }, "13.3%"],
-  ], { colW: [3.6, 1.3, 1.3, 1.3, 1.5], fontSize: 13 });
+    [{ text: "MentalRoBERTa crisis, frozen*", options: { italic: true } }, "0.79", "0.89", "0.84", "-"],
+  ], { colW: [3.6, 1.3, 1.3, 1.3, 1.5], fontSize: 12 });
+  s.addText("* Model only, 2,000 of the same test posts. Fine-tuned, MentalRoBERTa was our best model in Phase I.", { x: 0.5, y: 3.15, w: 9, h: 0.3, fontSize: 10, italic: true, color: GREY, margin: 0 });
   bullets(s, [
     "The crisis model finds 34 more crisis posts out of every 100 than keywords alone",
     "Adding keywords catches a few more (0.86 to 0.90) but adds false alarms: a trade-off we chose because missing a crisis is worse",
     "Stress is not the same as crisis, so stress alone is a poor flag",
-  ], { y: 3.3, h: 1.9, fontSize: 14 });
+  ], { y: 3.55, h: 1.7, fontSize: 13 });
 }
 
 // 10 Failures and responsible AI
@@ -189,11 +193,12 @@ const arrow = (s, x1, y1, x2, y2) => s.addShape(pres.ShapeType.line, { x: x1, y:
     ["Model size", "2 MB in total (three JSON files)"],
     ["Training", "Minutes on a laptop; no GPU (Phase I's MentalRoBERTa needed a Colab GPU)"],
     ["Running cost", "None. No API calls"],
-  ], { colW: [2.0, 7.0], fontSize: 13 });
+    ["MentalRoBERTa (optional)", "500 MB on the laptop, loads in about 13 s, runs on the Apple GPU; not on the website"],
+  ], { colW: [2.0, 7.0], fontSize: 12 });
   bullets(s, [
-    "Next: tweets labelled one by one, so the tool can work beyond Reddit",
-    "Next: a pilot with volunteer moderators, and a crisis model trained on expert-rated posts",
-  ], { y: 3.5, h: 1.5, fontSize: 14 });
+    "Next: fine-tune MentalRoBERTa on a GPU (best in Phase I) and use it as the laptop model",
+    "Next: tweets labelled one by one, and a pilot with volunteer moderators",
+  ], { y: 3.75, h: 1.4, fontSize: 13 });
 }
 
 // 12 Questions
